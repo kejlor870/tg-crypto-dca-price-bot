@@ -278,7 +278,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         lines = [f"{emoji} <b>Place a {cmd.upper()} order</b>", ""]
 
-        lines.append(f"Use: <code>/{cmd} SYMBOL QUANTITY PRICE</code>")
+        lines.append(f"<b>Use:</b> <code>/{cmd} SYMBOL QUANTITY PRICE</code>")
         lines.append("")
         lines.append(f"Example: <code>/{cmd} BTC 0.025 90000</code>")
         lines.append(f"<i>(i.e.: you {'bought' if cmd == 'buy' else 'sold'} 0.025 BTC at a price of 90,000 USDC per 1 BTC)</i>")

@@ -15,6 +15,9 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
         [
             InlineKeyboardButton("➕ Buy", callback_data="buy"),
             InlineKeyboardButton("➖ Sell", callback_data="sell")
+        ],
+        [
+            InlineKeyboardButton("⚙️ Settings", callback_data="settings")
         ]
     ]
 
@@ -167,4 +170,54 @@ def delete_confirmation_keyboard(transaction_id: UUID) -> InlineKeyboardMarkup:
                 callback_data=f"cancel_delete:{transaction_id}",
             ),
         ]
+    ])
+
+
+def settings_menu_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                "🌐 Change language",
+                callback_data="settings_language",
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                "📦 Backup",
+                callback_data="settings_backup",
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                "🗑️ Factory reset",
+                callback_data="settings_reset",
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                "🏠 Main menu",
+                callback_data="start",
+            )
+        ],
+    ])
+
+
+def language_menu_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                "🇬🇧 English",
+                callback_data="language:en",
+            ),
+            InlineKeyboardButton(
+                "🇵🇱 Polski",
+                callback_data="language:pl",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                "🔙 Back to settings",
+                callback_data="settings",
+            )
+        ],
     ])

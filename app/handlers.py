@@ -11,7 +11,8 @@ from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
-    history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard
+    history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
+    settings_menu_keyboard, language_menu_keyboard
 
 logger = logging.getLogger(__name__)
 
@@ -371,6 +372,57 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         message = get_history_message(context)
         reply_markup = history_transactions_keyboard(context)
 
+    # ---- SETTINGS MENU ----
+    elif query.data == "settings":
+        message = (
+            "⚙️ <b>Settings</b>\n\n"
+            "Choose an option:"
+        )
+        reply_markup = settings_menu_keyboard()
+
+    # ---- LANGUAGE MENU ----
+    elif query.data == "settings_language":
+        db = context.application.bot_data["database"]
+
+        try:
+            current_language = db.get_language(update.effective_user.id)
+
+            message = (
+                "🌐 <b>Language settings</b>\n\n"
+                f"Your current language: {current_language}\n\n"
+                "Choose your language:"
+            )
+            reply_markup = language_menu_keyboard()
+
+        except sqlite3.Error:
+            logger.exception("Could not save language setting")
+            message = "⚠️ Could not save the language setting."
+            reply_markup = language_menu_keyboard()
+
+    # ---- LANGUAGE SELECTION ----
+    elif query.data in ("language:pl", "language:en"):
+        language = query.data.split(":", 1)[1]
+        db = context.application.bot_data["database"]
+
+        try:
+            db.set_language(update.effective_user.id, language)
+
+            if language == "pl":
+                message = (
+                    "✅ <b>Zapisano język: Polski 🇵🇱</b>\n\n"
+                )
+            elif language == "en":
+                message = (
+                    "✅ <b>Language saved: English 🇬🇧</b>\n\n"
+                )
+
+            reply_markup = language_menu_keyboard()
+
+        except sqlite3.Error:
+            logger.exception("Could not save language setting")
+            message = "⚠️ Could not save the language setting."
+            reply_markup = language_menu_keyboard()
+
     elif query.data == "start":
         await start(update, context)
         return
@@ -389,6 +441,10 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 "history_full",
                 "history_back",
                 "history_delete_menu",
+                "settings",
+                "settings_language",
+                "language:pl",
+                "language:en",
             )
             or query.data.startswith("history_symbol:")
             or query.data.startswith("delete_tx:")

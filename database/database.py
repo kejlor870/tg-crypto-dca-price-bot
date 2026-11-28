@@ -22,7 +22,56 @@ class Database:
             )
             """
         )
+
+        # Application settings
+        self._connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS user_settings (
+                user_id INTEGER PRIMARY KEY,
+                language TEXT NOT NULL DEFAULT 'en'
+                    CHECK (language IN ('pl', 'en'))
+            )
+            """
+        )
+
         self._connection.commit()
+
+    def get_language(self, user_id: int) -> str:
+        cursor = self._connection.execute(
+            """
+            SELECT language
+            FROM user_settings
+            WHERE user_id = ?
+            """,
+            (user_id,),
+        )
+
+        row = cursor.fetchone()
+
+        if row is None:
+            return "en"
+
+        return row[0]
+
+    def set_language(self, user_id: int, language: str) -> None:
+        if language not in ("pl", "en"):
+            raise ValueError("Unsupported language.")
+
+        try:
+            self._connection.execute(
+                """
+                INSERT INTO user_settings (user_id, language)
+                VALUES (?, ?)
+                ON CONFLICT(user_id)
+                DO UPDATE SET language = excluded.language
+                """,
+                (user_id, language),
+            )
+            self._connection.commit()
+
+        except sqlite3.Error:
+            self._connection.rollback()
+            raise
 
     @property
     def connection(self) -> sqlite3.Connection:

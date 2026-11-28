@@ -43,6 +43,7 @@ def main() -> None:
         # Data for handlers
         application.bot_data["telegram_user_id"] = config.telegram_user_id
         application.bot_data["transaction_service"] = service
+        application.bot_data["database"] = db
 
         application.add_handler(CommandHandler("start", start))
         application.add_handler(CommandHandler("buy", buy_command))

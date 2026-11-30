@@ -5,34 +5,51 @@ from uuid import UUID
 from telegram import InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import ContextTypes
 
+from app.translations import translate
 
-def main_menu_keyboard() -> InlineKeyboardMarkup:
+
+def main_menu_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     keyboard = [
         [
-            InlineKeyboardButton("📊 Portfolio", callback_data="portfolio"),
-            InlineKeyboardButton("📜 History", callback_data="history")
+            InlineKeyboardButton(
+                translate(language, "portfolio"),
+                callback_data="portfolio"
+            ),
+            InlineKeyboardButton(
+                translate(language, "history"),
+                callback_data="history"
+            )
         ],
         [
-            InlineKeyboardButton("➕ Buy", callback_data="buy"),
-            InlineKeyboardButton("➖ Sell", callback_data="sell")
+            InlineKeyboardButton(
+                translate(language, "buy"),
+                callback_data="buy"
+            ),
+            InlineKeyboardButton(
+                translate(language, "sell"),
+                callback_data="sell"
+            )
         ],
         [
-            InlineKeyboardButton("⚙️ Settings", callback_data="settings")
+            InlineKeyboardButton(
+                translate(language, "settings"),
+                callback_data="settings"
+            )
         ]
     ]
 
     return InlineKeyboardMarkup(keyboard)
 
 
-def fill_command_keyboard(cmd: str) -> InlineKeyboardMarkup:
+def fill_command_keyboard(cmd: str, language: str = "en") -> InlineKeyboardMarkup:
     keyboard = [
         [
             InlineKeyboardButton(
-                text="🏠 Main menu",
+                translate(language, "main_menu"),
                 callback_data="start",
             ),
             InlineKeyboardButton(
-                text=f"✍️ Fill /{cmd}",
+                translate(language, "fill_command", cmd=cmd),
                 switch_inline_query_current_chat=f"/{cmd} "
             )
         ]
@@ -41,47 +58,47 @@ def fill_command_keyboard(cmd: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(keyboard)
 
 
-def history_menu_keyboard() -> InlineKeyboardMarkup:
+def history_menu_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                "🕒 Last 10 transactions",
+                translate(language, "last_10"),
                 callback_data="history_last",
             )
         ],
         [
             InlineKeyboardButton(
-                "🪙 Full history by crypto",
+                translate(language, "full_history"),
                 callback_data="history_full",
             )
         ],
         [
             InlineKeyboardButton(
-                "🏠 Main menu",
+                translate(language, "main_menu"),
                 callback_data="start",
             )
         ],
     ])
 
 
-def history_back_keyboard() -> InlineKeyboardMarkup:
+def history_back_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                "🔙 Back to history",
+                translate(language, "back_history"),
                 callback_data="history_back",
             )
         ],
         [
             InlineKeyboardButton(
-                "🏠 Main menu",
+                translate(language, "main_menu"),
                 callback_data="start",
             )
         ],
     ])
 
 
-def history_symbols_keyboard(context: ContextTypes.DEFAULT_TYPE) -> InlineKeyboardMarkup | None:
+def history_symbols_keyboard(context: ContextTypes.DEFAULT_TYPE, language: str = "en") -> InlineKeyboardMarkup | None:
     service = context.application.bot_data["transaction_service"]
     transactions = service.get_all_transactions()
 
@@ -102,14 +119,14 @@ def history_symbols_keyboard(context: ContextTypes.DEFAULT_TYPE) -> InlineKeyboa
 
     buttons.append([
         InlineKeyboardButton(
-            "🔙 Back to history",
+            translate(language, "back_history"),
             callback_data="history_back",
         )
     ])
 
     buttons.append([
         InlineKeyboardButton(
-            "🏠 Main menu",
+            translate(language, "main_menu"),
             callback_data="start",
         )
     ])
@@ -117,24 +134,24 @@ def history_symbols_keyboard(context: ContextTypes.DEFAULT_TYPE) -> InlineKeyboa
     return InlineKeyboardMarkup(buttons)
 
 
-def history_last_keyboard() -> InlineKeyboardMarkup:
+def history_last_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                "🗑 Delete last transaction",
+                translate(language, "delete_last"),
                 callback_data="history_delete_menu",
             )
         ],
         [
             InlineKeyboardButton(
-                "🔙 Back to history",
+                translate(language, "back_history"),
                 callback_data="history_back",
             )
         ],
     ])
 
 
-def history_transactions_keyboard(context: ContextTypes.DEFAULT_TYPE) -> InlineKeyboardMarkup:
+def history_transactions_keyboard(context: ContextTypes.DEFAULT_TYPE, language: str = "en") -> InlineKeyboardMarkup:
     service = context.application.bot_data["transaction_service"]
     transactions = service.get_all_transactions()[:10]
 
@@ -150,7 +167,7 @@ def history_transactions_keyboard(context: ContextTypes.DEFAULT_TYPE) -> InlineK
 
     buttons.append([
         InlineKeyboardButton(
-            "🔙 Back to history",
+            translate(language, "back_history"),
             callback_data="history_back",
         )
     ])
@@ -158,51 +175,51 @@ def history_transactions_keyboard(context: ContextTypes.DEFAULT_TYPE) -> InlineK
     return InlineKeyboardMarkup(buttons)
 
 
-def delete_confirmation_keyboard(transaction_id: UUID) -> InlineKeyboardMarkup:
+def delete_confirmation_keyboard(transaction_id: UUID, language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                "🗑 Confirm delete",
+                translate(language, "confirm_delete"),
                 callback_data=f"confirm_delete:{transaction_id}",
             ),
             InlineKeyboardButton(
-                "❌ Cancel",
+                translate(language, "cancel"),
                 callback_data=f"cancel_delete:{transaction_id}",
             ),
         ]
     ])
 
 
-def settings_menu_keyboard() -> InlineKeyboardMarkup:
+def settings_menu_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                "🌐 Change language",
+                translate(language, "change_language"),
                 callback_data="settings_language",
             )
         ],
         [
             InlineKeyboardButton(
-                "📦 Backup",
+                translate(language, "backup"),
                 callback_data="settings_backup",
             )
         ],
         [
             InlineKeyboardButton(
-                "🗑️ Factory reset",
+                translate(language, "factory_reset"),
                 callback_data="settings_reset",
             )
         ],
         [
             InlineKeyboardButton(
-                "🏠 Main menu",
+                translate(language, "main_menu"),
                 callback_data="start",
             )
         ],
     ])
 
 
-def language_menu_keyboard() -> InlineKeyboardMarkup:
+def language_menu_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
@@ -216,7 +233,7 @@ def language_menu_keyboard() -> InlineKeyboardMarkup:
         ],
         [
             InlineKeyboardButton(
-                "🔙 Back to settings",
+                translate(language, "back_settings"),
                 callback_data="settings",
             )
         ],

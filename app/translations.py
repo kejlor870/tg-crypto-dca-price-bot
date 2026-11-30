@@ -2,6 +2,7 @@ from __future__ import annotations
 
 TRANSLATIONS = {
     "en": {
+        # ------ Buttons ------
         "portfolio": "📊 Portfolio",
         "history": "📜 History",
         "buy": "➕ Buy",
@@ -20,10 +21,89 @@ TRANSLATIONS = {
         "factory_reset": "🗑️ Factory reset",
         "back_settings": "🔙 Back to settings",
         "choose_language": "🌐 Choose your language:",
-        "choose_crypto": "🪙 Choose a cryptocurrency:",
+        "choose_crypto": "🪙 Choose a cryptocurrency:",  # Messages also
         "choose_transaction": "🗑 Choose a transaction to delete",
+
+        # ------ Messages ------
+        "access_denied": "Access denied.",
+        "settings_title": "⚙️ <b>Settings</b>\n\nChoose an option:",
+        "language_title": "🌐 <b>Language settings</b>",
+        "current_language": "Your current language: {language}\n\nChoose your language:",
+        "portfolio_empty": "📊 Your portfolio is empty.",
+        "portfolio_title": "📊 <b>Your portfolio:</b>",
+        "holdings": "Holdings:",
+        "average_price": "Average buy price:",
+        "total_cost": "Total cost:",
+        "total_invested": "💰 <b>Total invested:</b>",
+        "history_title": "📜 <b>Transaction history</b>",
+        "choose_history": "Choose what you want to see:",
+        "history_empty": "📜 Transaction history is empty.",
+        "delete_choose": "🗑 <b>Choose a transaction to delete</b>\n\nSelect the transaction you want to remove:",
+        "language_saved": "✅ <b>Language saved: English 🇬🇧</b>",
+        "language_save_error": "⚠️ Could not save the language setting.",
+
+        # ------ Start Menu ------
+        "welcome_title": "💼 <b>Crypto Portfolio Manager</b>",
+        "welcome_description": "<i>Track your trades, average prices, and holdings in one place.</i>",
+        "quick_actions": "<b>Quick Actions:</b>",
+        "buy_example": "Log a purchase",
+        "sell_example": "Log a sale",
+        "portfolio_example": "View holdings & avg. buy prices",
+        "history_example": "Check transaction history",
+        "start_instruction": "👇 <i>Tap a button below or type a command to start:</i>",
+
+        # ------ Transaction history ------
+        "quantity_label": "Quantity:",
+        "price_per_unit": "Price per unit:",
+        "transaction_value": "Transaction value:",
+        "showing_recent_transactions": "\n\n<i>Showing the 10 most recent transactions.</i>",
+        "no_transactions_for_coin": "📜 No transactions found for {escape(symbol)}.",
+        "full_history_for_coin": "📜 <b>Full history: {escape(symbol)}</b>",
+        "remaining_holdings": "🏦 Remaining: {holdings} {escape(symbol)}",
+
+        # ------ Transaction delete ------
+        "delete_transaction_question": "Delete this transaction?",
+        "date_label": "Date:",
+        "quantity_short_label": "Quantity:",
+        "price_label": "Price:",
+        "value_label": "Value:",
+        "delete_irreversible": "This action cannot be undone.",
+        "transaction_not_found": "Transaction not found.",
+        "transaction_deleted": "Transaction deleted successfully.",
+        "transaction_cannot_delete": "Transaction cannot be deleted.",
+        "history_unchanged": "The transaction history has not been changed.",
+        "back_recent_history": "Back to recent history",
+        "database_error": "Database error.",
+        "transaction_delete_failed": "The transaction could not be deleted.",
+
+        # ------ BUY SELL ------
+        "place_order": "Place a  order",
+        "use_format": "Use:",
+        "example_label": "Example:",
+        "bought_explanation": "you bought   at a price of  USDC per 1",
+        "sold_explanation": "you sold   at a price of  USDC per 1",
+        "invalid_command_format": "Invalid / command format",
+        "symbol_empty": "Symbol cannot be empty.",
+        "invalid_numbers": "Quantity and price must be valid numbers.",
+        "finite_numbers": "Quantity and price must be finite numbers.",
+        "greater_than_zero": "Quantity and price must be greater than zero.",
+        "unknown_transaction_type": "Unknown transaction type.",
+        "transaction_not_saved": "Transaction not saved:",
+        "transaction_saved": "Transaction  for  saved successfully!",
+        "action_bought": "Bought",
+        "action_sold": "Sold",
+        "actual_portfolio": "Actual portfolio for :",
+        "average_buy_price": "Average buy price:",
+        "database_save_error": "The transaction could not be saved.",
+
+        # ------ Others ------
+        "language_saved_en": "Language saved: English 🇬🇧",
+        "language_saved_pl": "Zapisano język: Polski 🇵🇱",
+        "bot_created_by": "Bot created by me.",
+        "unknown_option": "Unknown option.",
     },
     "pl": {
+        # ------ Buttons ------
         "portfolio": "📊 Portfolio",
         "history": "📜 Historia",
         "buy": "➕ Kup",
@@ -44,6 +124,84 @@ TRANSLATIONS = {
         "choose_language": "🌐 Wybierz język:",
         "choose_crypto": "🪙 Wybierz kryptowalutę:",
         "choose_transaction": "🗑 Wybierz transakcję do usunięcia",
+
+        # ------ Messages ------
+        "access_denied": "Brak dostępu.",
+        "settings_title": "⚙️ <b>Ustawienia</b>\n\nWybierz opcję:",
+        "language_title": "🌐 <b>Ustawienia języka</b>",
+        "current_language": "Aktualny język: {language}\n\nWybierz język:",
+        "portfolio_empty": "📊 Twoje portfolio jest puste.",
+        "portfolio_title": "📊 <b>Twoje portfolio:</b>",
+        "holdings": "├ Stan:",
+        "average_price": "├ Średnia cena zakupu:",
+        "total_cost": "└ Łączny koszt:",
+        "total_invested": "💰 <b>Łącznie zainwestowano:</b>",
+        "history_title": "📜 <b>Historia transakcji</b>",
+        "choose_history": "Wybierz, co chcesz zobaczyć:",
+        "history_empty": "📜 Historia transakcji jest pusta.",
+        "delete_choose": "🗑 <b>Wybierz transakcję do usunięcia</b>\n\nWskaż transakcję, którą chcesz usunąć:",
+        "language_saved": "✅ <b>Zapisano język: Polski 🇵🇱</b>",
+        "language_save_error": "⚠️ Nie udało się zapisać ustawienia języka.",
+
+        # ------ Start Menu ------
+        "welcome_title": "Menedżer portfela krypto",
+        "welcome_description": "Śledź transakcje, średnie ceny zakupu i stan posiadanych kryptowalut w jednym miejscu.",
+        "quick_actions": "Szybkie akcje:",
+        "buy_example": "Zapisz zakup",
+        "sell_example": "Zapisz sprzedaż",
+        "portfolio_example": "Zobacz stan portfela i średnie ceny zakupu",
+        "history_example": "Sprawdź historię transakcji",
+        "start_instruction": "Kliknij przycisk poniżej lub wpisz komendę, aby rozpocząć:",
+
+        # ------ Transaction history ------
+        "quantity_label": "Ilość:",
+        "price_per_unit": "Cena za jednostkę:",
+        "transaction_value": "Wartość transakcji:",
+        "showing_recent_transactions": "Wyświetlono 10 najnowszych transakcji.",
+        "no_transactions_for_coin": "Nie znaleziono transakcji dla .",
+        "full_history_for_coin": "Pełna historia:",
+        "remaining_holdings": "Pozostało:",
+
+        # ------ Transaction delete ------
+        "delete_transaction_question": "Usunąć tę transakcję?",
+        "date_label": "Data:",
+        "quantity_short_label": "Ilość:",
+        "price_label": "Cena:",
+        "value_label": "Wartość:",
+        "delete_irreversible": "Tej operacji nie można cofnąć.",
+        "transaction_not_found": "Nie znaleziono transakcji.",
+        "transaction_deleted": "Transakcja została pomyślnie usunięta.",
+        "transaction_cannot_delete": "Nie można usunąć transakcji.",
+        "history_unchanged": "Historia transakcji nie została zmieniona.",
+        "back_recent_history": "Powrót do najnowszej historii",
+        "database_error": "Błąd bazy danych.",
+        "transaction_delete_failed": "Nie udało się usunąć transakcji.",
+
+        # ------ BUY SELL ------
+        "place_order": "Zarejestruj",
+        "use_format": "Użyj:",
+        "example_label": "Przykład:",
+        "bought_explanation": "kupiłeś   po cenie  USDC za 1",
+        "sold_explanation": "sprzedałeś   po cenie  USDC za 1",
+        "invalid_command_format": "Nieprawidłowy format komendy /",
+        "symbol_empty": "Symbol nie może być pusty.",
+        "invalid_numbers": "Ilość i cena muszą być prawidłowymi liczbami.",
+        "finite_numbers": "Ilość i cena muszą być skończonymi liczbami.",
+        "greater_than_zero": "Ilość i cena muszą być większe od zera.",
+        "unknown_transaction_type": "Nieznany typ transakcji.",
+        "transaction_not_saved": "Nie zapisano transakcji:",
+        "transaction_saved": "Transakcja  dla  została zapisana!",
+        "action_bought": "Kupiono",
+        "action_sold": "Sprzedano",
+        "actual_portfolio": "Aktualny stan portfela dla :",
+        "average_buy_price": "Średnia cena zakupu:",
+        "database_save_error": "Nie udało się zapisać transakcji.",
+
+        # ------ Others ------
+        "language_saved_en": "Zapisano język: English 🇬🇧",
+        "language_saved_pl": "Zapisano język: Polski 🇵🇱",
+        "bot_created_by": "Bot stworzony przeze mnie.",
+        "unknown_option": "Nieznana opcja.",
     },
 }
 

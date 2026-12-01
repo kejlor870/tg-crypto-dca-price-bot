@@ -32,10 +32,16 @@ class TransactionService:
 
         # Add buy Transaction to transaction repository
         self._repository.save(new_transaction)
-        # Change portfolio for provided coin
-        current_portfolio.buy(quantity, price)
+        
+        try:
+            # Change portfolio for provided coin
+            current_portfolio.buy(quantity, price)
 
-        user_portfolios[normalized_symbol] = current_portfolio
+            user_portfolios[normalized_symbol] = current_portfolio
+
+        except Exception:
+            self.rebuild_portfolios(user_id)
+            raise
 
         return new_transaction
 
@@ -59,8 +65,14 @@ class TransactionService:
 
         # Add new sell transaction to transaction repository
         self._repository.save(new_transaction)
-        # Update portfolio for coin - quantity and total_cost
-        current_portfolio.sell(quantity, price)
+
+        try:
+            # Update portfolio for coin - quantity and total_cost
+            current_portfolio.sell(quantity, price)
+
+        except Exception:
+            self.rebuild_portfolios(user_id)
+            raise
 
         return new_transaction
 

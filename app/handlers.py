@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 # --------------------- START ---------------------
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE, language: str = "en") -> None:
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.effective_user is None:
         return
 
@@ -31,6 +31,10 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE, language: st
         elif update.callback_query:
             await update.callback_query.answer("Access denied.", show_alert=True)
         return
+
+    # Translate purpose
+    db = context.application.bot_data["database"]
+    language = db.get_language(update.effective_user.id)
 
     lines = [
         f"{translate(language, 'welcome_title')}",
@@ -46,7 +50,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE, language: st
     ]
 
     text = "\n".join(lines).rstrip()
-    markup = main_menu_keyboard()
+    markup = main_menu_keyboard(language)
 
     if update.message:
         await update.message.reply_text(text, parse_mode="HTML", reply_markup=markup)
@@ -139,14 +143,18 @@ def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, symbol: str, 
     ]
 
     if not transactions:
-        return translate(language, 'no_transactions_for_coin')
+        return translate(
+            language,
+            'no_transactions_for_coin',
+            symbol=escape(symbol)
+        )
 
     portfolio = service.get_portfolio(symbol)
     holdings = portfolio.quantity
 
     lines = [
-        f"{translate(language, 'full_history_for_coin')}",
-        f"{translate(language, 'remaining_holdings')}",
+        f"{translate(language, 'full_history_for_coin', symbol=escape(symbol))}",
+        f"{translate(language, 'remaining_holdings', holdings=holdings, symbol=escape(symbol))}",
         ""
     ]
 
@@ -174,7 +182,7 @@ def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, symbol: str, 
 
 
 # Show transaction to delete details
-def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, transaction_id: UUID) -> str | None:
+def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, transaction_id: UUID, language: str = "en") -> str | None:
     service = context.application.bot_data["transaction_service"]
 
     transaction = next(
@@ -192,13 +200,13 @@ def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, transact
     emoji = "🟢" if transaction.transaction_type.value == "BUY" else "🔴"
 
     return (
-        "⚠️ <b>Delete this transaction?</b>\n\n"
+        f"{translate(language, 'delete_transaction_question')}"
         f"{emoji} <b>{transaction.transaction_type.value} · {symbol}</b>\n"
-        f"Date: <i>{transaction.created_at.strftime('%Y-%m-%d %H:%M')}</i>\n"
-        f"Quantity: <code>{transaction.quantity} {symbol}</code>\n"
-        f"Price: <code>{transaction.price:,.4f} USDC</code>\n"
-        f"Value: <code>{transaction.value:,.2f} USDC</code>\n\n"
-        "This action cannot be undone."
+        f"{translate(language, 'date_label')} <i>{transaction.created_at.strftime('%Y-%m-%d %H:%M')}</i>\n"
+        f"{translate(language, 'quantity_label')} <code>{transaction.quantity} {symbol}</code>\n"
+        f"{translate(language, 'price_label')} <code>{transaction.price:,.4f} USDC</code>\n"
+        f"{translate(language, 'value_label')} <code>{transaction.value:,.2f} USDC</code>\n\n"
+        f"{translate(language, 'delete_irreversible')}"
     )
 
 
@@ -227,7 +235,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     # --------------------------
     # ---- PORTFOLIO BUTTON ----
     if query.data == "portfolio":
-        message = get_portfolio_messages(context)
+        message = get_portfolio_messages(context, language)
 
     # ---- HISTORY MENU BUTTON ----
     elif query.data == "history":
@@ -241,7 +249,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     # ---- HISTORY LAST 10 BUTTONS ----
     elif query.data == "history_last":
-        message = get_history_message(context)
+        message = get_history_message(context, language)
         reply_markup = history_last_keyboard(language)
 
     # ---- HISTORY BTNs FOR ALL COINS ----
@@ -260,7 +268,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     elif query.data.startswith("history_symbol:"):
         symbol = query.data.split(":", 1)[1]
 
-        message = get_symbol_history_message(context, symbol)
+        message = get_symbol_history_message(context, symbol, language)
         reply_markup = history_back_keyboard(language)
 
     # ---- SENDs NEW MESSAGE WITH HISTORY MENU ----
@@ -283,13 +291,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             else "➖"
         )
 
-        lines = [f"{emoji} <b>Place a {cmd.upper()} order</b>", ""]
+        action = translate(language, 'tx_bought') if cmd == 'buy' else translate(language, 'tx_sold')
 
-        lines.append(f"<b>Use:</b> <code>/{cmd} SYMBOL QUANTITY PRICE</code>")
+        lines = [f"{translate(language, 'place_order', emoji=emoji, cmd=cmd.upper())}", ""]
+
+        lines.append(f"{translate(language, 'use_format', cmd=cmd)}")
         lines.append("")
-        lines.append(f"Example: <code>/{cmd} BTC 0.025 90000</code>")
-        lines.append(
-            f"<i>(i.e.: you {'bought' if cmd == 'buy' else 'sold'} 0.025 BTC at a price of 90,000 USDC per 1 BTC)</i>")
+        lines.append(f"{translate(language, 'example_label', cmd=cmd)}")
+        lines.append(f"{translate(language, 'bought_explanation', action=action)}")
 
         message = "\n".join(lines).rstrip()
 
@@ -315,10 +324,11 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         message = get_delete_confirmation_message(
             context,
             transaction_id,
+            language,
         )
 
         if message is None:
-            message = "⚠️ Transaction not found."
+            message = translate(language, 'transaction_not_found')
             reply_markup = history_transactions_keyboard(context, language)
         else:
             reply_markup = delete_confirmation_keyboard(transaction_id, language)
@@ -333,25 +343,24 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
             if deleted:
                 message = (
-                        "✅ <b>Transaction deleted successfully.</b>\n\n"
-                        + get_history_message(context)
+                        f"{translate(language, 'transaction_deleted')}\n\n"
+                        + get_history_message(context, language)
                 )
                 reply_markup = history_transactions_keyboard(context, language)
             else:
-                message = "⚠️ Transaction not found."
+                message = translate(language, 'transaction_not_found')
                 reply_markup = history_transactions_keyboard(context, language)
 
         except ValueError as exc:
             message = (
-                "❌ <b>Transaction cannot be deleted.</b>\n\n"
+                f"{translate(language, 'transaction_cannot_delete')}\n\n"
                 f"{escape(str(exc))}\n\n"
-                "The transaction history has not been changed."
+                f"{translate(language, 'history_unchanged')}"
             )
-            # Should have added translation for this
             reply_markup = InlineKeyboardMarkup([
                 [
                     InlineKeyboardButton(
-                        "🔙 Back to recent history",
+                        f"{translate(language, 'back_recent_history')}",
                         callback_data=f"cancel_delete:{transaction_id}",
                     )
                 ]
@@ -360,14 +369,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         except sqlite3.Error:
             logger.exception("Database error while deleting transaction")
             message = (
-                "⚠️ <b>Database error.</b>\n\n"
-                "The transaction could not be deleted."
+                f"{translate(language, 'database_error')}\n\n"
+                f"{translate(language, 'transaction_delete_failed')}"
             )
             # Should have added translation for this
             reply_markup = InlineKeyboardMarkup([
                 [
                     InlineKeyboardButton(
-                        "🔙 Back to recent history",
+                        f"{translate(language, 'back_recent_history')}",
                         callback_data=f"cancel_delete:{transaction_id}",
                     )
                 ]
@@ -375,7 +384,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     # ---- CANCEL DELETE ----
     elif query.data.startswith("cancel_delete:"):
-        message = get_history_message(context)
+        message = get_history_message(context, language)
         reply_markup = history_transactions_keyboard(context, language)
 
     # ---- SETTINGS MENU ----
@@ -385,21 +394,17 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     # ---- LANGUAGE MENU ----
     elif query.data == "settings_language":
-        db = context.application.bot_data["database"]
 
-        try:
-            current_language = db.get_language(update.effective_user.id)
+        current_language_name = (
+            "Polski 🇵🇱" if language == "pl" else "English 🇬🇧"
+        )
 
-            message = (
-                f"{translate(language, 'language_title')}\n\n"
-                f"{translate(language, 'current_language')}\n\n"
-            )
-            reply_markup = language_menu_keyboard(language)
+        message = (
+            f"{translate(language, 'language_title')}\n\n"
+            f"{translate(language, 'current_language', curr_language=current_language_name)}\n\n"
+        )
 
-        except sqlite3.Error:
-            logger.exception("Could not save language setting")
-            message = "⚠️ Could not save the language setting."
-            reply_markup = language_menu_keyboard(language)
+        reply_markup=language_menu_keyboard(language)
 
     # ---- LANGUAGE SELECTION ----
     elif query.data in ("language:pl", "language:en"):
@@ -434,7 +439,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             "who": "Bot created by me.",
         }
 
-        message = messages.get(query.data, "Unknown option.")
+        message = messages.get(query.data, translate(language, 'unknown_option'))
 
     if query.message:
         if (
@@ -495,18 +500,22 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
     operation = operation.upper()
 
     if operation not in ("BUY", "SELL"):
-        await update.message.reply_text("⚠️ Unknown transaction type.")
+        await update.message.reply_text(
+            translate(language, 'unknown_transaction_type')
+        )
         return
 
     # Add new buttons to fill or exit to main menu
     reply_markup = fill_command_keyboard(operation.lower(), language)
 
     if len(context.args) != 3:
+        action = translate(language, 'tx_bought') if operation.lower() == 'buy' else translate(language, 'tx_sold')
+
         await update.message.reply_text(
-            f"❌ <b>Invalid /{operation.lower()} command format</b>\n\n"
-            f"Use: <code>/{operation.lower()} SYMBOL QUANTITY PRICE</code>\n\n"
-            f"Example: <code>/{operation.lower()} BTC 0.025 90000</code>\n"
-            f"<i>(i.e.: you {'bought' if operation.lower() == 'buy' else 'sold'} 0.025 BTC at a price of 90,000 USDC per 1 BTC)</i>",
+            f"{translate(language, 'invalid_command_format', operation=operation.lower())}\n\n"
+            f"{translate(language, 'use_format', cmd=operation.lower())}\n\n"
+            f"{translate(language, 'example_label', cmd=operation.lower())}\n"
+            f"{translate(language, 'bought_explanation', action=action)}",
             parse_mode="HTML",
             reply_markup=reply_markup
         )
@@ -516,7 +525,7 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
 
     if not symbol.strip():
         await update.message.reply_text(
-            "⚠️ Symbol cannot be empty.",
+            f"{translate(language, 'symbol_empty')}",
             reply_markup=reply_markup
         )
         return
@@ -526,21 +535,21 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
         price = Decimal(price_text.replace(",", "."))
     except (InvalidOperation, ValueError):
         await update.message.reply_text(
-            "⚠️ Quantity and price must be valid numbers.",
+            f"{translate(language, 'invalid_numbers')}",
             reply_markup=reply_markup
         )
         return
 
     if not quantity.is_finite() or not price.is_finite():
         await update.message.reply_text(
-            "⚠️ Quantity and price must be finite numbers.",
+            f"{translate(language, 'finite_numbers')}",
             reply_markup=reply_markup
         )
         return
 
     if quantity <= 0 or price <= 0:
         await update.message.reply_text(
-            "⚠️ Quantity and price must be greater than zero.",
+            f"{translate(language, 'greater_than_zero')}",
             reply_markup=reply_markup
         )
         return
@@ -555,7 +564,7 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
 
     except (ValueError, TypeError) as exc:
         await update.message.reply_text(
-            f"⚠️ Transaction not saved: {exc}",
+            f"{translate(language, 'transaction_not_saved', exc=str(exc))}",
             reply_markup=reply_markup
         )
         return
@@ -563,27 +572,29 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
     except sqlite3.Error:
         logger.exception("Database error while saving transaction")
         await update.message.reply_text(
-            "⚠️ Database error. The transaction could not be saved.",
+            f"{translate(language, 'database_error')} {translate(language, 'database_save_error')}",
             reply_markup=reply_markup
         )
         return
 
     portfolio = service.get_portfolio(symbol)
 
-    action = 'Bought' if transaction.transaction_type.value == 'BUY' else 'Sold'
+    action = translate(language, 'action_bought') if transaction.transaction_type.value == 'BUY' else translate(language, 'action_sold')
     symbol_esc = escape(transaction.symbol)
+    transaction_type = transaction.transaction_type.value
+    transaction_quantity = transaction.quantity
 
     await update.message.reply_text(
-        f"✅ <b>Transaction {transaction.transaction_type.value} for {symbol_esc} saved successfully!</b>\n"
-        f"• Type: {'🟢' if transaction.transaction_type.value == 'BUY' else '🔴'} {transaction.transaction_type.value}\n"
-        f"• {action}: {transaction.quantity} {symbol_esc} "
-        f"at {transaction.price} USDC\n"
-        f"• Total: {transaction.value} USDC"
+        f"{translate(language, 'transaction_saved', transaction_type=transaction_type, symbol_esc=symbol_esc)}\n"
+        f"• {translate(language, 'type_label')} {'🟢' if transaction.transaction_type.value == 'BUY' else '🔴'} {transaction.transaction_type.value}\n"
+        f"• {action}: {translate(language, 'tx_quantity_for', tx_quantity=transaction_quantity, symbol_esc=symbol_esc)}"
+        f" {transaction.price} USDC\n"
+        f"• {translate(language, 'total_label')} {transaction.value} USDC"
         "\n\n"
-        f"📊 Actual portfolio for {symbol_esc}:\n"
-        f"• Quantity: {portfolio.quantity} {symbol_esc}\n"
-        f"• Average buy price: {portfolio.average_buy_price:,.4f} USDC\n"
-        f"• Total cost: {portfolio.total_cost:,.2f} USDC\n",
+        f"{translate(language, 'actual_portfolio', symbol_esc=symbol_esc)}\n"
+        f"• {translate(language, 'quantity_label')} {portfolio.quantity} {symbol_esc}\n"
+        f"• {translate(language, 'average_buy_price')} {portfolio.average_buy_price:,.4f} USDC\n"
+        f"• {translate(language, 'total_cost')} {portfolio.total_cost:,.2f} USDC\n",
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(language)
     )
@@ -624,9 +635,13 @@ async def portfolio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await update.message.reply_text("Access denied.")
         return
 
-    message = get_portfolio_messages(context)
+    # Transaltion purpose
+    db = context.application.bot_data["database"]
+    language = db.get_language(update.effective_user.id)
 
-    await update.message.reply_text(message, parse_mode="HTML", reply_markup=main_menu_keyboard())
+    message = get_portfolio_messages(context, language)
+
+    await update.message.reply_text(message, parse_mode="HTML", reply_markup=main_menu_keyboard(language))
 
 
 async def history_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -644,7 +659,7 @@ async def history_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     language = db.get_language(update.effective_user.id)
 
     message = (
-        f"{translate(language, 'history_title')}"
+        f"{translate(language, 'history_title')}\n\n"
         f"{translate(language, 'choose_history')}"
     )
 

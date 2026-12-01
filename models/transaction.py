@@ -15,10 +15,14 @@ class Transaction:
             transaction_type: TransactionType,
             symbol: str,
             quantity: Decimal,
-            price: Decimal
+            price: Decimal,
+            user_id: int,
     ) -> None:
         if not isinstance(transaction_type, TransactionType):
             raise ValueError("Incorrect transaction type. Use TransactionType.BUY or SELL.")
+
+        if isinstance(user_id, bool) or not isinstance(user_id, int) or user_id <= 0:
+            raise ValueError("User ID must be a positive integer.")
 
         if not symbol or not symbol.strip():
             raise ValueError("Symbol can not be empty.")
@@ -31,6 +35,7 @@ class Transaction:
 
         self._id = uuid4()
         self._created_at = datetime.now(timezone.utc)
+        self._user_id = user_id
         self._transaction_type = transaction_type
         self._symbol = symbol.strip().upper()
         self._quantity = quantity
@@ -43,6 +48,10 @@ class Transaction:
     @property
     def created_at(self) -> datetime:
         return self._created_at
+
+    @property
+    def user_id(self) -> int:
+        return self._user_id
 
     @property
     def transaction_type(self) -> TransactionType:
@@ -65,8 +74,8 @@ class Transaction:
         return self._quantity * self._price
 
     @classmethod
-    def from_db(cls, transaction_id: UUID, created_at: datetime, transaction_type: TransactionType, symbol: str, quantity: Decimal, price: Decimal) -> "Transaction":
-        tx = cls(transaction_type, symbol, quantity, price)
+    def from_db(cls, transaction_id: UUID, created_at: datetime, transaction_type: TransactionType, symbol: str, quantity: Decimal, price: Decimal, user_id: int) -> "Transaction":
+        tx = cls(transaction_type, symbol, quantity, price, user_id)
         tx._id = transaction_id
         tx._created_at = created_at
 

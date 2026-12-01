@@ -60,9 +60,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 # Returns portfolio message text
-def get_portfolio_messages(context: ContextTypes.DEFAULT_TYPE, language: str = "en") -> str:
+def get_portfolio_messages(context: ContextTypes.DEFAULT_TYPE, user_id: int, language: str = "en") -> str:
     services = context.application.bot_data["transaction_service"]
-    portfolios = services.get_all_portfolios()
+    portfolios = services.get_all_portfolios(user_id)
 
     active_portfolios = [
         portfolio
@@ -96,9 +96,9 @@ def get_portfolio_messages(context: ContextTypes.DEFAULT_TYPE, language: str = "
 
 
 # Returns history message text
-def get_history_message(context: ContextTypes.DEFAULT_TYPE, language: str = "en") -> str:
+def get_history_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, language: str = "en") -> str:
     service = context.application.bot_data["transaction_service"]
-    transactions = service.get_all_transactions()
+    transactions = service.get_all_transactions(user_id)
 
     if not transactions:
         return translate(language, "history_empty")
@@ -134,11 +134,11 @@ def get_history_message(context: ContextTypes.DEFAULT_TYPE, language: str = "en"
 
 
 # Sub menus for every coin
-def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, symbol: str, language: str = "en") -> str:
+def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, symbol: str, language: str = "en") -> str:
     service = context.application.bot_data["transaction_service"]
     transactions = [
         tx
-        for tx in service.get_all_transactions()
+        for tx in service.get_all_transactions(user_id)
         if tx.symbol == symbol
     ]
 
@@ -149,8 +149,8 @@ def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, symbol: str, 
             symbol=escape(symbol)
         )
 
-    portfolio = service.get_portfolio(symbol)
-    holdings = portfolio.quantity
+    portfolio = service.get_portfolio(user_id, symbol)
+    holdings = portfolio.quantity if portfolio is not None else Decimal("0")
 
     lines = [
         f"{translate(language, 'full_history_for_coin', symbol=escape(symbol))}",
@@ -182,12 +182,12 @@ def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, symbol: str, 
 
 
 # Show transaction to delete details
-def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, transaction_id: UUID, language: str = "en") -> str | None:
+def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, transaction_id: UUID, language: str = "en") -> str | None:
     service = context.application.bot_data["transaction_service"]
 
     transaction = next(
         (
-            tx for tx in service.get_all_transactions()
+            tx for tx in service.get_all_transactions(user_id)
             if tx.id == transaction_id
         ),
         None,
@@ -225,6 +225,8 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         await query.answer("Access denied.", show_alert=True)
         return
 
+    user_id = update.effective_user.id
+
     # Language change purpose
     db = context.application.bot_data["database"]
     language = db.get_language(update.effective_user.id)
@@ -235,7 +237,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     # --------------------------
     # ---- PORTFOLIO BUTTON ----
     if query.data == "portfolio":
-        message = get_portfolio_messages(context, language)
+        message = get_portfolio_messages(context, user_id, language)
 
     # ---- HISTORY MENU BUTTON ----
     elif query.data == "history":
@@ -249,12 +251,12 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     # ---- HISTORY LAST 10 BUTTONS ----
     elif query.data == "history_last":
-        message = get_history_message(context, language)
+        message = get_history_message(context, user_id, language)
         reply_markup = history_last_keyboard(language)
 
     # ---- HISTORY BTNs FOR ALL COINS ----
     elif query.data == "history_full":
-        keyboard = history_symbols_keyboard(context, language)
+        keyboard = history_symbols_keyboard(context, user_id, language)
 
         if keyboard is None:
             message = translate(language, "history_empty")
@@ -268,7 +270,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     elif query.data.startswith("history_symbol:"):
         symbol = query.data.split(":", 1)[1]
 
-        message = get_symbol_history_message(context, symbol, language)
+        message = get_symbol_history_message(context, user_id, symbol, language)
         reply_markup = history_back_keyboard(language)
 
     # ---- SENDs NEW MESSAGE WITH HISTORY MENU ----
@@ -308,14 +310,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     # ---- Last 10 txs DELETE MENU ----
     elif query.data == "history_delete_menu":
         service = context.application.bot_data["transaction_service"]
-        transactions = service.get_all_transactions()
+        transactions = service.get_all_transactions(user_id)
 
         if not transactions:
             message = translate(language, "history_empty")
             reply_markup = history_last_keyboard(language)
         else:
             message = translate(language, "delete_choose")
-            reply_markup = history_transactions_keyboard(context, language)
+            reply_markup = history_transactions_keyboard(context, user_id, language)
 
     # ---- ASK FOR DELETE CONFIRMATION ----
     elif query.data.startswith("delete_tx:"):
@@ -323,13 +325,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         message = get_delete_confirmation_message(
             context,
+            user_id,
             transaction_id,
             language,
         )
 
         if message is None:
             message = translate(language, 'transaction_not_found')
-            reply_markup = history_transactions_keyboard(context, language)
+            reply_markup = history_transactions_keyboard(context, user_id, language)
         else:
             reply_markup = delete_confirmation_keyboard(transaction_id, language)
 
@@ -339,17 +342,17 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         service = context.application.bot_data["transaction_service"]
 
         try:
-            deleted = service.delete_transaction(transaction_id)
+            deleted = service.delete_transaction(user_id, transaction_id)
 
             if deleted:
                 message = (
                         f"{translate(language, 'transaction_deleted')}\n\n"
-                        + get_history_message(context, language)
+                        + get_history_message(context, user_id, language)
                 )
-                reply_markup = history_transactions_keyboard(context, language)
+                reply_markup = history_transactions_keyboard(context, user_id, language)
             else:
                 message = translate(language, 'transaction_not_found')
-                reply_markup = history_transactions_keyboard(context, language)
+                reply_markup = history_transactions_keyboard(context, user_id, language)
 
         except ValueError as exc:
             message = (
@@ -384,8 +387,8 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     # ---- CANCEL DELETE ----
     elif query.data.startswith("cancel_delete:"):
-        message = get_history_message(context, language)
-        reply_markup = history_transactions_keyboard(context, language)
+        message = get_history_message(context, user_id, language)
+        reply_markup = history_transactions_keyboard(context, user_id, language)
 
     # ---- SETTINGS MENU ----
     elif query.data == "settings":
@@ -493,6 +496,8 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
         await update.message.reply_text("Access denied.")
         return
 
+    user_id = update.effective_user.id
+
     # Translation purpose
     db = context.application.bot_data["database"]
     language = db.get_language(update.effective_user.id)
@@ -558,9 +563,9 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
 
     try:
         if operation == "BUY":
-            transaction = service.add_buy(symbol, quantity, price)
+            transaction = service.add_buy(user_id, symbol, quantity, price)
         elif operation == "SELL":
-            transaction = service.add_sell(symbol, quantity, price)
+            transaction = service.add_sell(user_id, symbol, quantity, price)
 
     except (ValueError, TypeError) as exc:
         await update.message.reply_text(
@@ -577,7 +582,7 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
         )
         return
 
-    portfolio = service.get_portfolio(symbol)
+    portfolio = service.get_portfolio(user_id, symbol)
 
     action = translate(language, 'action_bought') if transaction.transaction_type.value == 'BUY' else translate(language, 'action_sold')
     symbol_esc = escape(transaction.symbol)
@@ -635,11 +640,13 @@ async def portfolio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await update.message.reply_text("Access denied.")
         return
 
+    user_id = update.effective_user.id
+
     # Transaltion purpose
     db = context.application.bot_data["database"]
     language = db.get_language(update.effective_user.id)
 
-    message = get_portfolio_messages(context, language)
+    message = get_portfolio_messages(context, user_id, language)
 
     await update.message.reply_text(message, parse_mode="HTML", reply_markup=main_menu_keyboard(language))
 

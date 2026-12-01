@@ -21,11 +21,12 @@ class TransactionRepository:
         try:
             self._connection.execute(
                 """
-                INSERT INTO transactions (id, transaction_type, symbol, quantity, price, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO transactions (id, user_id, transaction_type, symbol, quantity, price, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     str(transaction.id),
+                    transaction.user_id,
                     transaction.transaction_type.value,
                     transaction.symbol,
                     str(transaction.quantity),
@@ -40,36 +41,41 @@ class TransactionRepository:
             raise
 
     # Method returns list of transactions (Transaction class) without keys
-    def get_all(self) -> list[Transaction]:
+    def get_all(self, user_id: int) -> list[Transaction]:
         rows = self._connection.execute(
             """
-            SELECT id, transaction_type, symbol, quantity, price, created_at
-            FROM transactions ORDER BY created_at DESC
-            """
+            SELECT id, user_id, transaction_type, symbol, quantity, price, created_at
+            FROM transactions
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+            """,
+            (user_id,),
         ).fetchall()
 
         return [
             Transaction.from_db(
                 UUID(row[0]),
-                datetime.fromisoformat(row[5]),
-                TransactionType(row[1]),
-                row[2],
-                Decimal(row[3]),
-                Decimal(row[4])
+                datetime.fromisoformat(row[6]),
+                TransactionType(row[2]),
+                row[3],
+                Decimal(row[4]),
+                Decimal(row[5]),
+                row[1],
             )
             for row in rows
         ]
 
     # Method to search the transaction using id, returns Transaction or None if not found
-    def get_by_id(self, transaction_id: UUID) -> Transaction | None:
+    def get_by_id(self, user_id: int, transaction_id: UUID) -> Transaction | None:
         row = self._connection.execute(
             """
-            SELECT id, transaction_type, symbol, quantity, price, created_at
+            SELECT id, user_id, transaction_type, symbol, quantity, price, created_at
             FROM transactions
-            WHERE id = ?
+            WHERE user_id = ? AND id = ?
             """,
             (
-                str(transaction_id),
+                user_id,
+                str(transaction_id)
             )
         ).fetchone()
 
@@ -77,25 +83,26 @@ class TransactionRepository:
             return None
 
         tx_id = UUID(row[0])
-        transaction_type = TransactionType(row[1])
-        symbol = row[2]
-        quantity = Decimal(row[3])
-        price = Decimal(row[4])
-        created_at = datetime.fromisoformat(row[5])
+        tx_user_id = row[1]
+        transaction_type = TransactionType(row[2])
+        symbol = row[3]
+        quantity = Decimal(row[4])
+        price = Decimal(row[5])
+        created_at = datetime.fromisoformat(row[6])
 
-        searched_tx = Transaction.from_db(tx_id, created_at, transaction_type, symbol, quantity, price)
+        searched_tx = Transaction.from_db(tx_id, created_at, transaction_type, symbol, quantity, price, tx_user_id)
 
         return searched_tx
 
     # Method to delete transaction via its ID
-    def delete_by_id(self, transaction_id: UUID) -> bool:
+    def delete_by_id(self, user_id: int, transaction_id: UUID) -> bool:
         try:
             cursor = self._connection.execute(
                 """
                 DELETE FROM transactions
-                WHERE id = ?
+                WHERE user_id = ? AND id = ?
                 """,
-                (str(transaction_id),)
+                (user_id, str(transaction_id))
             )
 
             self._connection.commit()
@@ -104,3 +111,15 @@ class TransactionRepository:
         except sqlite3.Error:
             self._connection.rollback()
             raise
+
+    # Method returns a list of unique user IDs from the transactions table without NULL values
+    def get_user_ids(self) -> list[int]:
+        rows = self._connection.execute(
+            """
+            SELECT DISTINCT user_id
+            FROM transactions
+            WHERE user_id IS NOT NULL
+            """
+        ).fetchall()
+
+        return [row[0] for row in rows]

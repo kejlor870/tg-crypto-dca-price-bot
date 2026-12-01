@@ -1,8 +1,8 @@
+
 import sqlite3
 
 
 class Database:
-
     def __init__(self, db_path: str) -> None:
         self._connection: sqlite3.Connection = sqlite3.connect(db_path)
 
@@ -10,31 +10,43 @@ class Database:
         self._connection.close()
 
     def initialize(self) -> None:
-        self._connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS transactions (
-                id TEXT PRIMARY KEY,
-                transaction_type TEXT NOT NULL,
-                symbol TEXT NOT NULL,
-                quantity TEXT NOT NULL,
-                price TEXT NOT NULL,
-                created_at TEXT NOT NULL
+        try:
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS transactions (
+                    id TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL,
+                    transaction_type TEXT NOT NULL
+                        CHECK (transaction_type IN ('BUY', 'SELL')),
+                    symbol TEXT NOT NULL,
+                    quantity TEXT NOT NULL,
+                    price TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
             )
-            """
-        )
 
-        # Application settings
-        self._connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS user_settings (
-                user_id INTEGER PRIMARY KEY,
-                language TEXT NOT NULL DEFAULT 'en'
-                    CHECK (language IN ('pl', 'en'))
+            self._connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_transactions_user_created
+                ON transactions (user_id, created_at)
+                """
             )
-            """
-        )
 
-        self._connection.commit()
+            self._connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_settings (
+                    user_id INTEGER PRIMARY KEY,
+                    language TEXT NOT NULL DEFAULT 'en'
+                        CHECK (language IN ('pl', 'en'))
+                )
+                """
+            )
+            self._connection.commit()
+
+        except sqlite3.Error:
+            self._connection.rollback()
+            raise
 
     def get_language(self, user_id: int) -> str:
         cursor = self._connection.execute(

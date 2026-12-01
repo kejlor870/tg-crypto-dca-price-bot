@@ -12,17 +12,18 @@ class TransactionService:
 
     def __init__(self, tr_repository: TransactionRepository) -> None:
         self._repository = tr_repository
-        self._portfolios: dict[str, Portfolio] = {}
+        self._portfolios: dict[int, dict[str, Portfolio]] = {}
 
-    def add_buy(self, symbol: str, quantity: Decimal, price: Decimal) -> Transaction:
+    def add_buy(self, user_id: int, symbol: str, quantity: Decimal, price: Decimal) -> Transaction:
         if not symbol or not symbol.strip():
             raise ValueError("Symbol can not be empty.")
 
         normalized_symbol = symbol.strip().upper()
 
-        new_transaction = Transaction(TransactionType.BUY, normalized_symbol, quantity, price)
+        new_transaction = Transaction(TransactionType.BUY, normalized_symbol, quantity, price, user_id)
 
-        current_portfolio = self._portfolios.get(normalized_symbol)
+        user_portfolios = self._portfolios.setdefault(user_id, {})
+        current_portfolio = user_portfolios.get(normalized_symbol)
 
         # If portfolio for given symbol doesn't exist create new empty Portfolio and
         #   add it to dictionary
@@ -34,25 +35,27 @@ class TransactionService:
         # Change portfolio for provided coin
         current_portfolio.buy(quantity, price)
 
-        self._portfolios[normalized_symbol] = current_portfolio
+        user_portfolios[normalized_symbol] = current_portfolio
 
         return new_transaction
 
-    def add_sell(self, symbol: str, quantity: Decimal, price: Decimal) -> Transaction:
+    def add_sell(self, user_id: int, symbol: str, quantity: Decimal, price: Decimal) -> Transaction:
         if not symbol or not symbol.strip():
             raise ValueError("Symbol can not be empty.")
 
         normalized_symbol = symbol.strip().upper()
 
-        current_portfolio = self._portfolios.get(normalized_symbol)
+        user_portfolios = self._portfolios.get(user_id, {})
 
-        if normalized_symbol not in self._portfolios:
+        current_portfolio = user_portfolios.get(normalized_symbol)
+
+        if current_portfolio is None:
             raise ValueError("Not found portfolio for provided symbol.")
-
-        new_transaction = Transaction(TransactionType.SELL, normalized_symbol, quantity, price)
 
         if quantity > current_portfolio.quantity:
             raise ValueError("Cannot sell more than the current portfolio quantity.")
+
+        new_transaction = Transaction(TransactionType.SELL, normalized_symbol, quantity, price, user_id)
 
         # Add new sell transaction to transaction repository
         self._repository.save(new_transaction)
@@ -61,30 +64,31 @@ class TransactionService:
 
         return new_transaction
 
-    def get_portfolio(self, symbol: str) -> Portfolio | None:
+    def get_portfolio(self, user_id: int, symbol: str) -> Portfolio | None:
         if not symbol or not symbol.strip():
             raise ValueError("Symbol can not be empty.")
 
         normalized_symbol = symbol.strip().upper()
 
-        return self._portfolios.get(normalized_symbol)
+        return self._portfolios.get(user_id, {}).get(normalized_symbol)
 
-    def get_all_portfolios(self) -> list[Portfolio]:
-        return list(self._portfolios.values())
+    def get_all_portfolios(self, user_id: int) -> list[Portfolio]:
+        return list(self._portfolios.get(user_id, {}).values())
 
-    def get_all_transactions(self) -> list[Transaction]:
-        return self._repository.get_all()
+    def get_all_transactions(self, user_id: int) -> list[Transaction]:
+        return self._repository.get_all(user_id)
 
-    def delete_transaction(self, transaction_id: UUID) -> bool:
+    def delete_transaction(self, user_id: int, transaction_id: UUID) -> bool:
         # Check whether the transaction exists.
-        transaction = self._repository.get_by_id(transaction_id)
+        transaction = self._repository.get_by_id(user_id, transaction_id)
 
         if transaction is None:
             return False
 
         # Load all transactions except the one we want to delete.
         remaining_transactions = [
-            tx for tx in self._repository.get_all()
+            tx
+            for tx in self._repository.get_all(user_id)
             if tx.id != transaction_id
         ]
 
@@ -117,42 +121,43 @@ class TransactionService:
                 raise ValueError(f"Unsupported transaction type: {tx.transaction_type}")
 
         # The remaining history is valid, so delete the transaction.
-        deleted = self._repository.delete_by_id(transaction_id)
+        deleted = self._repository.delete_by_id(user_id, transaction_id)
 
         if not deleted:
             return False
 
         # Recalculate the real portfolios from the remaining history.
-        self.rebuild_portfolios()
+        self.rebuild_portfolios(user_id)
 
         return True
 
-    def rebuild_portfolios(self) -> None:
-        self._portfolios.clear()
+    def rebuild_portfolios(self, user_id: int) -> None:
+        self._portfolios[user_id] = {}
 
-        transactions = self._repository.get_all()
+        transactions = self._repository.get_all(user_id)
 
         for transaction in reversed(transactions):
             symbol = transaction.symbol
+            user_portfolios = self._portfolios[user_id]
 
             # BUY
             if transaction.transaction_type == TransactionType.BUY:
                 # If coin symbol not have portfolio - create it
-                if symbol not in self._portfolios:
-                    self._portfolios[symbol] = Portfolio(
+                if symbol not in user_portfolios:
+                    user_portfolios[symbol] = Portfolio(
                         symbol,
                         Decimal("0"),
                         Decimal("0")
                     )
 
-                self._portfolios[symbol].buy(transaction.quantity, transaction.price)
+                user_portfolios[symbol].buy(transaction.quantity, transaction.price)
 
             # SELL
             elif transaction.transaction_type == TransactionType.SELL:
-                if symbol not in self._portfolios:
+                if symbol not in user_portfolios:
                     raise ValueError(f"Can not rebuild portfolio for {symbol}: \nSELL transaction without previous BUY.")
 
-                self._portfolios[symbol].sell(transaction.quantity, transaction.price)
+                user_portfolios[symbol].sell(transaction.quantity, transaction.price)
 
             else:
                 raise ValueError(f"Unsupported transaction type: {transaction.transaction_type}")

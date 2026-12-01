@@ -98,9 +98,9 @@ def history_back_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     ])
 
 
-def history_symbols_keyboard(context: ContextTypes.DEFAULT_TYPE, language: str = "en") -> InlineKeyboardMarkup | None:
+def history_symbols_keyboard(context: ContextTypes.DEFAULT_TYPE, user_id: int, language: str = "en") -> InlineKeyboardMarkup | None:
     service = context.application.bot_data["transaction_service"]
-    transactions = service.get_all_transactions()
+    transactions = service.get_all_transactions(user_id)
 
     symbols = sorted({tx.symbol for tx in transactions})
 
@@ -151,9 +151,9 @@ def history_last_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     ])
 
 
-def history_transactions_keyboard(context: ContextTypes.DEFAULT_TYPE, language: str = "en") -> InlineKeyboardMarkup:
+def history_transactions_keyboard(context: ContextTypes.DEFAULT_TYPE, user_id: int, language: str = "en") -> InlineKeyboardMarkup:
     service = context.application.bot_data["transaction_service"]
-    transactions = service.get_all_transactions()[:10]
+    transactions = service.get_all_transactions(user_id)[:10]
 
     buttons = []
 

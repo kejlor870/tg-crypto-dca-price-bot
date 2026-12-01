@@ -30,14 +30,19 @@ def main() -> None:
         repository = TransactionRepository(db.connection)
         service = TransactionService(repository)
 
-        # Rebuild portfolios from saved transactions in db
-        service.rebuild_portfolios()
+        # Rebuild portfolio separately for each user in the database.
+        user_ids = set(repository.get_user_ids())
+        user_ids.add(config.telegram_user_id)
+
+        for user_id in user_ids:
+            service.rebuild_portfolios(user_id)
 
         # Create telegram app
         application = (
-            Application.builder().token(
-                config.telegram_bot_token
-            ).post_init(post_init).build()
+            Application.builder()
+            .token(config.telegram_bot_token)
+            .post_init(post_init)
+            .build()
         )
 
         # Data for handlers
@@ -55,7 +60,9 @@ def main() -> None:
 
         print("Bot is starting...")
         print("Application initialized successfully.")
-        print(f"Loaded portfolios: {len(service.get_all_portfolios())}")
+        print(f"Loaded my portfolios: {len(service.get_all_portfolios(config.telegram_user_id))}")
+        print(f"Loaded users: {len(service._portfolios)}")
+        print(f"Loaded all saved portfolios: {sum(len(p) for p in service._portfolios.values())}")
         application.run_polling()
 
     finally:

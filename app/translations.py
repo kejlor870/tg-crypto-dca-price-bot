@@ -100,6 +100,8 @@ TRANSLATIONS = {
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
+        "backup_export": "📦 Transaction history export",
+        "backup_error": "❌ Could not export transaction history.",
     },
     "pl": {
         # ------ Buttons ------
@@ -200,6 +202,8 @@ TRANSLATIONS = {
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",
+        "backup_export": "📦 Eksport historii transakcji",
+        "backup_error": "❌ Nie udało się wyeksportować historii."
     },
 }
 

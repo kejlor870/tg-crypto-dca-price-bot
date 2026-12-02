@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+import time
 from decimal import InvalidOperation, Decimal
 from html import escape
+from io import BytesIO
 from uuid import UUID
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
@@ -14,6 +16,7 @@ from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_men
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
     settings_menu_keyboard, language_menu_keyboard
 from app.translations import translate
+from services.export_service import export_transactions_csv
 
 logger = logging.getLogger(__name__)
 
@@ -375,7 +378,6 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 f"{translate(language, 'database_error')}\n\n"
                 f"{translate(language, 'transaction_delete_failed')}"
             )
-            # Should have added translation for this
             reply_markup = InlineKeyboardMarkup([
                 [
                     InlineKeyboardButton(
@@ -395,7 +397,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         message = translate(language, "settings_title")
         reply_markup = settings_menu_keyboard(language)
 
-    # ---- LANGUAGE MENU ----
+    # ---- LANGUAGE MENU SETTINGS ----
     elif query.data == "settings_language":
 
         current_language_name = (
@@ -409,7 +411,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         reply_markup=language_menu_keyboard(language)
 
-    # ---- LANGUAGE SELECTION ----
+    # ---- LANGUAGE SELECTION in SETTINGS----
     elif query.data in ("language:pl", "language:en"):
         language = query.data.split(":", 1)[1]
         db = context.application.bot_data["database"]
@@ -432,6 +434,59 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             logger.exception("Could not save language setting")
             message = translate(language, "language_save_error")
             reply_markup = language_menu_keyboard(language)
+
+    # ---- BACKUP in SETTINGS ----
+    elif query.data == "settings_backup":
+        # -- Cooldown between backups --
+        cooldown = 10   # s
+        now = time.monotonic()
+
+        last_export = context.user_data.get("last_csv_export", 0)
+        elapsed = now - last_export
+
+        if elapsed < cooldown:
+            remaining = int(cooldown - elapsed) + 1
+
+            await query.answer(
+                f"Please wait {remaining}s before exporting again.",
+                show_alert=True,
+            )
+            return
+
+        context.user_data["last_csv_export"] = now
+
+        # -- Generate and send CSV --
+        services = context.application.bot_data["transaction_service"]
+
+        try:
+            csv_data = export_transactions_csv(services, user_id)
+
+            filename = "transaction_history.csv"
+            caption = translate(language, 'backup_export')  # "📦 Transaction history export"
+
+            # Main menu button
+            reply_markup = InlineKeyboardMarkup([
+                [
+                    InlineKeyboardButton(
+                        translate(language, "main_menu"),
+                        callback_data="start",
+                    )
+                ],
+            ])
+
+            if query.message:
+                await query.message.reply_document(
+                    document=BytesIO(csv_data),
+                    filename=filename,
+                    caption=caption,
+                    reply_markup=reply_markup,
+                )
+            return
+
+        except (sqlite3.Error, ValueError):
+            logger.exception("Could not export transaction history")
+            context.user_data.pop("last_csv_export", None)
+            message = translate(language, 'backup_error')   # "❌ Could not export transaction history."
 
     elif query.data == "start":
         await start(update, context)
@@ -461,7 +516,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 or query.data.startswith("confirm_delete:")
                 or query.data.startswith("cancel_delete:")
         ):
-            # Edit message only in History MENU & Delete tx MENU
+            # ---- Edit message ----
             try:
                 await query.edit_message_text(
                     text=message,
@@ -473,7 +528,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                     raise
 
         else:
-            # Other buttons sends NEW message
+            # ---- Sends NEW message ----
             await query.message.reply_text(message, parse_mode="HTML", reply_markup=reply_markup)
 
 

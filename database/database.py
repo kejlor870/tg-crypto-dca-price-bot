@@ -49,6 +49,9 @@ class Database:
             raise
 
     def get_language(self, user_id: int) -> str:
+        if isinstance(user_id, bool) or not isinstance(user_id, int) or user_id <= 0:
+            raise ValueError("User ID must be a positive integer.")
+
         cursor = self._connection.execute(
             """
             SELECT language
@@ -66,6 +69,9 @@ class Database:
         return row[0]
 
     def set_language(self, user_id: int, language: str) -> None:
+        if isinstance(user_id, bool) or not isinstance(user_id, int) or user_id <= 0:
+            raise ValueError("User ID must be a positive integer.")
+
         if language not in ("pl", "en"):
             raise ValueError("Unsupported language.")
 

@@ -48,6 +48,7 @@ TRANSLATIONS = {
         "sell_example": "Log a sale",
         "portfolio_example": "View holdings & avg. buy prices",
         "history_example": "Check transaction history",
+        "settings_example": "Change settings (language, backup, reset)",
         "start_instruction": "👇 <i>Tap a button below or type a command to start:</i>",
 
         # ------ Transaction history ------
@@ -114,6 +115,7 @@ TRANSLATIONS = {
         "unknown_option": "Unknown option.",
         "backup_export": "📦 Transaction history export",
         "backup_error": "❌ Could not export transaction history.",
+        "backup_empty": "❌📦 <u>No data to export.</u>\n\n<i>Add the first transaction first.</i>",
     },
     "pl": {
         # ------ Buttons ------
@@ -162,6 +164,7 @@ TRANSLATIONS = {
         "sell_example": "Zapisz sprzedaż",
         "portfolio_example": "Zobacz stan portfela i średnie ceny zakupu",
         "history_example": "Sprawdź historię transakcji",
+        "settings_example": "Zmień ustawienia (język, backup, reset)",
         "start_instruction": "👇 <i>Kliknij przycisk poniżej lub wpisz komendę, aby rozpocząć:</i>",
 
         # ------ Transaction history ------
@@ -227,7 +230,8 @@ TRANSLATIONS = {
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",
         "backup_export": "📦 Eksport historii transakcji",
-        "backup_error": "❌ Nie udało się wyeksportować historii."
+        "backup_error": "❌ Nie udało się wyeksportować historii.",
+        "backup_empty": "❌📦 <u>Brak danych do wyeksportowania.</u>\n\n<i>Dodaj najpierw pierwszą transakcję.</i>",
     },
 }
 

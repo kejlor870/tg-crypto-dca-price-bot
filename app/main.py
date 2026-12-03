@@ -55,6 +55,7 @@ def main() -> None:
         application.add_handler(CommandHandler("sell", sell_command))
         application.add_handler(CommandHandler("portfolio", portfolio_command))
         application.add_handler(CommandHandler("history", history_command))
+        # application.add_handler(CommandHandler("settings", settings_command))
         application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_inline_command))
         application.add_handler(CallbackQueryHandler(button_handler))
 
@@ -78,6 +79,7 @@ async def post_init(application: Application) -> None:
         BotCommand("sell", "Record a crypto sale"),
         BotCommand("portfolio", "Show current portfolio"),
         BotCommand("history", "Show transaction history"),
+        BotCommand("settings", "Change settings like language, do backup, reset"),
     ]
 
     await application.bot.set_my_commands(commands)

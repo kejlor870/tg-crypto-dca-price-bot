@@ -48,6 +48,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         f"➖ /sell BTC 0.02 98000 - {translate(language, 'sell_example')}",
         f"📊 /portfolio - {translate(language, 'portfolio_example')}",
         f"📜 /history - {translate(language, 'history_example')}",
+        f"⚙️ /settings - {translate(language, 'settings_example')}",
         "",
         f"{translate(language, 'start_instruction')}"
     ]
@@ -455,9 +456,28 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         context.user_data["last_csv_export"] = now
 
-        # -- Generate and send CSV --
+        # Fetch numer of transaction to prevent generation empty CSV
         services = context.application.bot_data["transaction_service"]
 
+        all_transactions_count = len(services.get_all_transactions(user_id))
+
+        if all_transactions_count <= 0:
+            message = translate(language, "backup_empty")   # "❌📦 No data to export.\nAdd the first transaction first."
+
+            reply_markup = fill_command_keyboard("buy", language)
+
+            try:
+                await query.edit_message_text(
+                    text=message,
+                    parse_mode="HTML",
+                    reply_markup=reply_markup
+                )
+            except BadRequest as exc:
+                if "Message is not modified" not in str(exc):
+                    raise
+            return
+
+        # -- Generate and send CSV --
         try:
             csv_data = export_transactions_csv(services, user_id)
 

@@ -238,3 +238,20 @@ def language_menu_keyboard(language: str = "en") -> InlineKeyboardMarkup:
             )
         ],
     ])
+
+
+def reset_confirmation_keyboard(language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "reset_confirm"),
+                callback_data="confirm_reset",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "reset_cancel"),
+                callback_data="cancel_reset",
+            ),
+        ],
+    ])

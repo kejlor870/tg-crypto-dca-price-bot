@@ -98,6 +98,18 @@ TRANSLATIONS = {
         "average_buy_price": "Average buy price:",
         "database_save_error": "The transaction could not be saved.",
 
+        # ------ Reset user data ------
+        "reset_warning": (
+            "⚠️ <b>Factory reset</b>\n\n"
+            "This will <b>delete</b> your entire transaction history and <b>clear</b> your portfolio.\n\n"
+            "<b>This action cannot be undone.</b> Are you sure you want to continue?"
+        ),
+        "reset_confirm": "🗑️ Yes, delete my data",
+        "reset_cancel": "↩️ Cancel",
+        "reset_success": "✅ Deleted {count} transactions. Your portfolio has been cleared.",
+        "reset_success_empty": "✅ There were no transactions to delete. Your portfolio has been cleared.",
+        "reset_error": "❌ An error occurred while resetting your data. Your data may not have been deleted.",
+
         # ------ Others ------
         "unknown_option": "Unknown option.",
         "backup_export": "📦 Transaction history export",
@@ -199,6 +211,18 @@ TRANSLATIONS = {
         "actual_portfolio": "📊 Aktualny stan {symbol_esc}:",
         "average_buy_price": "Średnia cena:",
         "database_save_error": "Nie udało się zapisać transakcji.",
+
+        # ------ Reset user data ------
+        "reset_warning": (
+            "⚠️ <b>Reset danych</b>\n\n"
+            "Ta operacja <b>usunie</b> całą Twoją historię transakcji i <b>wyczyści</b> portfolio.\n\n"
+            "<b>Tej operacji nie można cofnąć.</b> Czy na pewno chcesz kontynuować?"
+        ),
+        "reset_confirm": "🗑️ Tak, usuń moje dane",
+        "reset_cancel": "↩️ Anuluj",
+        "reset_success": "✅ Usunięto {count} transakcji. Twój portfel został wyczyszczony.",
+        "reset_success_empty": "✅ Nie było transakcji do usunięcia. Twój portfel został wyczyszczony.",
+        "reset_error": "❌ Wystąpił błąd podczas resetowania danych. Twoje dane mogą nie zostać usunięte.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

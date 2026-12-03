@@ -175,3 +175,12 @@ class TransactionService:
                 raise ValueError(f"Unsupported transaction type: {transaction.transaction_type}")
 
             # service.rebuild_portfolios()
+
+    # Delete a user transaction history and clear their portfolio
+    def reset_user_data(self, user_id: int) -> int:
+        deleted_count = self._repository.delete_all_for_user(user_id)
+
+        # Clear in the memory portfolio only after successful DB deletion
+        self._portfolios.pop(user_id, None)
+
+        return deleted_count

@@ -123,3 +123,20 @@ class TransactionRepository:
         ).fetchall()
 
         return [row[0] for row in rows]
+
+    # Method to delete all transactions belong to user
+    def delete_all_for_user(self, user_id: int) -> int:
+        try:
+            cursor = self._connection.execute(
+                """
+                DELETE FROM transactions
+                WHERE user_id = ?
+                """,
+                (user_id,),
+            )
+            self._connection.commit()
+
+            return cursor.rowcount
+        except sqlite3.Error:
+            self._connection.rollback()
+            raise

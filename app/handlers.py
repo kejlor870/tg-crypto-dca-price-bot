@@ -14,7 +14,7 @@ from telegram.ext import ContextTypes
 
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
-    settings_menu_keyboard, language_menu_keyboard
+    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard
 from app.translations import translate
 from services.export_service import export_transactions_csv
 
@@ -488,6 +488,36 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             context.user_data.pop("last_csv_export", None)
             message = translate(language, 'backup_error')   # "❌ Could not export transaction history."
 
+    # ---- FACTORY RESET: ASK FOR CONFIRMATION ----
+    elif query.data == "settings_reset":
+        message = translate(language, "reset_warning")
+
+        reply_markup = reset_confirmation_keyboard(language)
+
+    # ---- FACTORY RESET: CONFIRM ----
+    elif query.data == "confirm_reset":
+        service = context.application.bot_data["transaction_service"]
+
+        try:
+            deleted_count = service.reset_user_data(user_id)
+
+            if deleted_count:
+                message = translate(language, "reset_success", count=deleted_count)
+            else:
+                message = translate(language, "reset_success_empty")
+
+            reply_markup = settings_menu_keyboard(language)
+
+        except sqlite3.Error:
+            logger.exception("Could not reset user data")
+            message = translate(language, "reset_error")
+            reply_markup = settings_menu_keyboard(language)
+
+    # ---- FACTORY RESET: CANCEL ----
+    elif query.data == "cancel_reset":
+        message = translate(language, "settings_title")
+        reply_markup = settings_menu_keyboard(language)
+
     elif query.data == "start":
         await start(update, context)
         return
@@ -502,15 +532,18 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if query.message:
         if (
                 query.data in (
-                "history_last",
-                "history_full",
-                "history_back",
-                "history_delete_menu",
-                "settings",
-                "settings_language",
-                "language:pl",
-                "language:en",
-        )
+                    "history_last",
+                    "history_full",
+                    "history_back",
+                    "history_delete_menu",
+                    "settings",
+                    "settings_language",
+                    "language:pl",
+                    "language:en",
+                    "settings_reset",
+                    "confirm_reset",
+                    "cancel_reset",
+                )
                 or query.data.startswith("history_symbol:")
                 or query.data.startswith("delete_tx:")
                 or query.data.startswith("confirm_delete:")

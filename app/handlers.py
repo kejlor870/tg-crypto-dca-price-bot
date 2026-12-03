@@ -26,14 +26,15 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.effective_user is None:
         return
 
-    allowed_user_id = context.application.bot_data["telegram_user_id"]
-
-    if update.effective_user.id != allowed_user_id:
-        if update.message:
-            await update.message.reply_text("Access denied.")
-        elif update.callback_query:
-            await update.callback_query.answer("Access denied.", show_alert=True)
-        return
+    # Access for users with ID in .env
+    # allowed_user_id = context.application.bot_data["telegram_user_id"]
+    #
+    # if update.effective_user.id != allowed_user_id:
+    #     if update.message:
+    #         await update.message.reply_text("Access denied.")
+    #     elif update.callback_query:
+    #         await update.callback_query.answer("Access denied.", show_alert=True)
+    #     return
 
     # Translate purpose
     db = context.application.bot_data["database"]
@@ -223,11 +224,12 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if query is None or update.effective_user is None:
         return
 
-    allowed_user_id = context.application.bot_data["telegram_user_id"]
-
-    if update.effective_user.id != allowed_user_id:
-        await query.answer("Access denied.", show_alert=True)
-        return
+    # Access for users with ID in .env
+    # allowed_user_id = context.application.bot_data["telegram_user_id"]
+    #
+    # if update.effective_user.id != allowed_user_id:
+    #     await query.answer("Access denied.", show_alert=True)
+    #     return
 
     user_id = update.effective_user.id
 
@@ -598,11 +600,12 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
     if update.effective_user is None or update.message is None:
         return
 
-    allowed_user_id = context.application.bot_data["telegram_user_id"]
-
-    if update.effective_user.id != allowed_user_id:
-        await update.message.reply_text("Access denied.")
-        return
+    # Access for users with ID in .env
+    # allowed_user_id = context.application.bot_data["telegram_user_id"]
+    #
+    # if update.effective_user.id != allowed_user_id:
+    #     await update.message.reply_text("Access denied.")
+    #     return
 
     user_id = update.effective_user.id
 
@@ -742,11 +745,12 @@ async def portfolio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     if update.effective_user is None or update.message is None:
         return
 
-    allowed_user_id = context.application.bot_data["telegram_user_id"]
-
-    if update.effective_user.id != allowed_user_id:
-        await update.message.reply_text("Access denied.")
-        return
+    # Access for users with ID in .env
+    # allowed_user_id = context.application.bot_data["telegram_user_id"]
+    #
+    # if update.effective_user.id != allowed_user_id:
+    #     await update.message.reply_text("Access denied.")
+    #     return
 
     user_id = update.effective_user.id
 
@@ -763,11 +767,12 @@ async def history_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     if update.effective_user is None or update.message is None:
         return
 
-    allowed_user_id = context.application.bot_data["telegram_user_id"]
-
-    if update.effective_user.id != allowed_user_id:
-        await update.message.reply_text("Access denied.")
-        return
+    # Access for users with ID in .env
+    # allowed_user_id = context.application.bot_data["telegram_user_id"]
+    #
+    # if update.effective_user.id != allowed_user_id:
+    #     await update.message.reply_text("Access denied.")
+    #     return
 
     # Translation purpose
     db = context.application.bot_data["database"]
@@ -784,11 +789,12 @@ async def settings_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     if update.effective_user is None or update.message is None:
         return
 
-    allowed_user_id = context.application.bot_data["telegram_user_id"]
-
-    if update.effective_user.id != allowed_user_id:
-        await update.message.reply_text("Access denied.")
-        return
+    # Access for users with ID in .env
+    # allowed_user_id = context.application.bot_data["telegram_user_id"]
+    #
+    # if update.effective_user.id != allowed_user_id:
+    #     await update.message.reply_text("Access denied.")
+    #     return
 
     # Translation purpose
     db = context.application.bot_data["database"]

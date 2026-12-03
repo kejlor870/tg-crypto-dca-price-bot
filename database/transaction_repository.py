@@ -13,7 +13,7 @@ class TransactionRepository:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
 
-    # Method to save new transaction in dictionary (key - transaction.id : value - transaction)
+    # Method to save new transaction in database
     def save(self, transaction: Transaction) -> None:
         if not isinstance(transaction, Transaction):
             raise TypeError("Provided transaction must be instance of Transaction class.")

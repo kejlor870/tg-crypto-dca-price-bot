@@ -26,6 +26,14 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.effective_user is None:
         return
 
+    # Allow commands only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        if update.message:
+            await update.message.reply_text(
+                "Please use this bot in a private chat."
+            )
+        return
+
     # Access for users with ID in .env
     # allowed_user_id = context.application.bot_data["telegram_user_id"]
     #
@@ -222,6 +230,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     query = update.callback_query
 
     if query is None or update.effective_user is None:
+        return
+
+    # Allow commands only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        await query.answer(
+            "Please use this bot in a private chat.",
+            show_alert=True,
+        )
         return
 
     # Access for users with ID in .env
@@ -600,6 +616,13 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
     if update.effective_user is None or update.message is None:
         return
 
+    # Allow commands only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        await update.message.reply_text(
+            "Please use this bot in a private chat."
+        )
+        return
+
     # Access for users with ID in .env
     # allowed_user_id = context.application.bot_data["telegram_user_id"]
     #
@@ -745,6 +768,13 @@ async def portfolio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     if update.effective_user is None or update.message is None:
         return
 
+    # Allow commands only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        await update.message.reply_text(
+            "Please use this bot in a private chat."
+        )
+        return
+
     # Access for users with ID in .env
     # allowed_user_id = context.application.bot_data["telegram_user_id"]
     #
@@ -756,7 +786,7 @@ async def portfolio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     # Transaltion purpose
     db = context.application.bot_data["database"]
-    language = db.get_language(update.effective_user.id)
+    language = db.get_language(user_id)
 
     message = get_portfolio_messages(context, user_id, language)
 
@@ -765,6 +795,13 @@ async def portfolio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
 async def history_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.effective_user is None or update.message is None:
+        return
+
+    # Allow commands only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        await update.message.reply_text(
+            "Please use this bot in a private chat."
+        )
         return
 
     # Access for users with ID in .env
@@ -785,8 +822,16 @@ async def history_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     await update.message.reply_text(message, parse_mode="HTML", reply_markup=history_menu_keyboard(language))
 
+
 async def settings_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.effective_user is None or update.message is None:
+        return
+
+    # Allow commands only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        await update.message.reply_text(
+            "Please use this bot in a private chat."
+        )
         return
 
     # Access for users with ID in .env

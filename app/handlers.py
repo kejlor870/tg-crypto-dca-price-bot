@@ -779,3 +779,22 @@ async def history_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     )
 
     await update.message.reply_text(message, parse_mode="HTML", reply_markup=history_menu_keyboard(language))
+
+async def settings_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if update.effective_user is None or update.message is None:
+        return
+
+    allowed_user_id = context.application.bot_data["telegram_user_id"]
+
+    if update.effective_user.id != allowed_user_id:
+        await update.message.reply_text("Access denied.")
+        return
+
+    # Translation purpose
+    db = context.application.bot_data["database"]
+    language = db.get_language(update.effective_user.id)
+
+    message = translate(language, "settings_title")
+    reply_markup = settings_menu_keyboard(language)
+
+    await update.message.reply_text(message, parse_mode="HTML", reply_markup=reply_markup)

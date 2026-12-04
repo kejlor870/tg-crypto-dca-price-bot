@@ -255,3 +255,40 @@ def reset_confirmation_keyboard(language: str = "en") -> InlineKeyboardMarkup:
             ),
         ],
     ])
+
+
+# ---- Admin panel ----
+def admin_keyboard(language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "stats"),
+                callback_data="admin:stats",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "activity"),
+                callback_data="admin:activity",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "backup_db"),
+                callback_data="admin:backup_db",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "diagnostics"),
+                callback_data="admin:diagnostics",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "main_menu"),
+                callback_data="start",
+            ),
+        ],
+    ])
+

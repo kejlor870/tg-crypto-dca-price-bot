@@ -21,6 +21,11 @@ TRANSLATIONS = {
         "factory_reset": "🗑️ Factory reset",
         "back_settings": "🔙 Back to settings",
         "choose_crypto": "🪙 Choose a cryptocurrency:",  # Messages also
+        # Admin buttons
+        "stats": "📊 Statistics",
+        "activity": "📈 User activity chart",
+        "backup_db": "🗄️ Download database backup",
+        "diagnostics": "🩺 System diagnostics",
 
         # ------ Messages ------
         # "access_denied": "Access denied.",
@@ -111,6 +116,10 @@ TRANSLATIONS = {
         "reset_success_empty": "✅ There were no transactions to delete. Your portfolio has been cleared.",
         "reset_error": "❌ An error occurred while resetting your data. Your data may not have been deleted.",
 
+        # ------ Admin panel ------
+        "admin_title": "🔐 <b>Admin panel</b>\n\n",
+        "admin_example": "Select an administrative option.",
+
         # ------ Others ------
         "unknown_option": "Unknown option.",
         "backup_export": "📦 Transaction history export",
@@ -137,6 +146,11 @@ TRANSLATIONS = {
         "factory_reset": "🗑️ Reset do ustawień fabrycznych",
         "back_settings": "🔙 Powrót do ustawień",
         "choose_crypto": "🪙 Wybierz kryptowalutę:",
+        # Admin buttons
+        "stats": "📊 Statystyki",
+        "activity": "📈 Wykres aktywności użytkowników",
+        "backup_db": "🗄️ Pobierz kopię bazy danych",
+        "diagnostics": "🩺 Diagnostyka systemu",
 
         # ------ Messages ------
         # "access_denied": "Brak dostępu.",
@@ -226,6 +240,10 @@ TRANSLATIONS = {
         "reset_success": "✅ Usunięto {count} transakcji. Twój portfel został wyczyszczony.",
         "reset_success_empty": "✅ Nie było transakcji do usunięcia. Twój portfel został wyczyszczony.",
         "reset_error": "❌ Wystąpił błąd podczas resetowania danych. Twoje dane mogą nie zostać usunięte.",
+
+        # ------ Admin panel ------
+        "admin_title": "🔐 <b>Panel admina</b>\n\n",
+        "admin_example": "Wybierz opcję admina.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

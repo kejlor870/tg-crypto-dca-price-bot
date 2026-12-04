@@ -14,7 +14,7 @@ from telegram.ext import ContextTypes
 
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
-    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard
+    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard
 from app.translations import translate
 from services.export_service import export_transactions_csv
 
@@ -873,6 +873,10 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
             )
         return
 
+    # Translation purpose
+    db = context.application.bot_data["database"]
+    language = db.get_language(update.effective_user.id)
+
     # Verify administrator ID
     admin_id = context.application.bot_data["telegram_user_id"]
 
@@ -882,7 +886,8 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         return
 
     await update.message.reply_text(
-        "🔐 <b>Admin panel</b>\n\n"
-        "Select an administrative option.",
+        f"{translate(language, 'admin_title')}"  # "🔐 <b>Admin panel</b>\n\n"
+        f"{translate(language, 'admin_example')}",  # "Select an administrative option."
         parse_mode="HTML",
+        reply_markup=admin_keyboard(language),
     )

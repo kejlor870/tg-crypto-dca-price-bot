@@ -856,3 +856,33 @@ async def settings_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     reply_markup = settings_menu_keyboard(language)
 
     await update.message.reply_text(message, parse_mode="HTML", reply_markup=reply_markup)
+
+
+async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if update.effective_user is None:
+        return
+
+    # Admin panel available only in private chats
+    if (
+        update.effective_chat is None
+        or update.effective_chat.type != "private"
+    ):
+        if update.message:
+            await update.message.reply_text(
+                "Please use this bot in a private chat."
+            )
+        return
+
+    # Verify administrator ID
+    admin_id = context.application.bot_data["telegram_user_id"]
+
+    if update.effective_user.id != admin_id:
+        if update.message:
+            await update.message.reply_text("Access denied.")
+        return
+
+    await update.message.reply_text(
+        "🔐 <b>Admin panel</b>\n\n"
+        "Select an administrative option.",
+        parse_mode="HTML",
+    )

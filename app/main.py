@@ -3,7 +3,7 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Mess
 
 from app.config import load_config
 from app.handlers import button_handler, start, buy_command, sell_command, handle_inline_command, portfolio_command, \
-    history_command, settings_command
+    history_command, settings_command, admin_command
 from database.database import Database
 from database.transaction_repository import TransactionRepository
 from services.transaction_service import TransactionService
@@ -54,6 +54,7 @@ def main() -> None:
         application.add_handler(CommandHandler("portfolio", portfolio_command))
         application.add_handler(CommandHandler("history", history_command))
         application.add_handler(CommandHandler("settings", settings_command))
+        application.add_handler(CommandHandler("admin", admin_command))
         application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_inline_command))
         application.add_handler(CallbackQueryHandler(button_handler))
 

@@ -744,6 +744,13 @@ async def handle_inline_command(update: Update, context: ContextTypes.DEFAULT_TY
     if update.effective_user is None or update.message is None:
         return
 
+    # Allow commands only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        await update.message.reply_text(
+            "Please use this bot in a private chat."
+        )
+        return
+
     text = update.message.text.strip()
     bot_username = f"@{context.bot.username}"
 

@@ -39,36 +39,32 @@ class ActivityChartService:
         chart_config = {
             "type": "line",
             "data": {
-                "labels": [
-                    item["date"][5:]
-                    for item in daily_activity
-                ],
+                "labels": [item["date"][5:] for item in daily_activity],
                 "datasets": [
                     {
                         "label": "Active users",
-                        "data": [
-                            item["active_users"]
-                            for item in daily_activity
-                        ],
+                        "data": [item["active_users"] for item in daily_activity],
+                        "borderColor": "rgb(37, 99, 235)",
+                        "backgroundColor": "rgb(37, 99, 235)",
                         "fill": False,
                         "tension": 0.3,
                     },
                     {
                         "label": "Started bot",
-                        "data": [
-                            item["started_users"]
-                            for item in daily_activity
-                        ],
+                        "data": [item["started_users"] for item in daily_activity],
+                        "borderColor": "rgb(100, 116, 139)",
+                        "backgroundColor": "rgb(100, 116, 139)",
+                        "borderDash": [20, 5],
+                        "borderWidth": 6,
                         "fill": False,
                         "tension": 0.3,
                     },
                     {
                         "label": "Used features",
-                        "data": [
-                            item["feature_users"]
-                            for item in daily_activity
-                        ],
-                        "fill": False,
+                        "data": [item["feature_users"] for item in daily_activity],
+                        "borderColor": "rgb(5, 150, 105)",
+                        "backgroundColor": "rgba(5, 150, 105, 0.18)",
+                        "fill": True,
                         "tension": 0.3,
                     },
                 ],
@@ -86,8 +82,18 @@ class ActivityChartService:
                     },
                 },
                 "scales": {
+                    "x": {
+                        "title": {
+                            "display": True,
+                            "text": "Date",
+                        },
+                    },
                     "y": {
                         "beginAtZero": True,
+                        "title": {
+                            "display": True,
+                            "text": "Users",
+                        },
                         "ticks": {
                             "precision": 0,
                             "padding": 10,

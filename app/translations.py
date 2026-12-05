@@ -128,6 +128,11 @@ TRANSLATIONS = {
         # - Activity chart
         "user_activity_title": "📈 User activity - last 7 days\n\n",
         "user_activity_desc": "Daily overview of active users, bot starts, and users who used a feature.",
+        "active_users_label": "Active users",
+        "started_bot_label": "Started bot",
+        "used_futures_label": "Used features",
+        "user_activity_period_label": "User activity - last 7 days",
+        "users_label": "Users",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -262,6 +267,11 @@ TRANSLATIONS = {
         # - Activity chart
         "user_activity_title": "📈 Aktywność użytkowników – ostatnie 7 dni\n\n",
         "user_activity_desc": "Codzienny przegląd aktywnych użytkowników, uruchomień bota oraz użytkowników, którzy skorzystali z funkcji.",
+        "active_users_label": "Aktywni użytkownicy",
+        "started_bot_label": "Uruchomiło",
+        "used_futures_label": "Użyli funkcji",
+        "user_activity_period_label": "Aktywność użytkowników – ostatnie 7 dni",
+        "users_label": "Użytkownicy",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

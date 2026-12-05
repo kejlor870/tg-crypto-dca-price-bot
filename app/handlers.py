@@ -310,17 +310,38 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
             return
 
-            # message = (
-            #     "📈 <b>User activity</b>\n\n"
-            #     "The activity chart is not implemented yet."
-            # )
-
         # ---- Database backup ----
         elif query.data == "admin:backup_db":
-            message = (
-                "🗄️ <b>Database backup</b>\n\n"
-                "Database backup is not implemented yet."
-            )
+            backup_service = context.application.bot_data["backup_service"]
+            backup_path = None
+
+            try:
+                backup_path = backup_service.create_backup()
+
+                with backup_path.open("rb") as backup_file:
+                    await query.message.reply_document(
+                        document=backup_file,
+                        filename=f"crypto_tg_bot_backup_{time.strftime('%Y%m%d_%H%M%S')}.db",
+                        caption="🗄️ Database backup",
+                    )
+
+            except Exception:
+                logger.exception("Failed to create or send database backup")
+
+                await query.message.reply_text(
+                    "❌ Failed to create or send database backup."
+                )
+
+            finally:
+                if backup_path is not None:
+                    backup_path.unlink(missing_ok=True)
+
+            return
+
+            # message = (
+            #     "🗄️ <b>Database backup</b>\n\n"
+            #     "Database backup is not implemented yet."
+            # )
 
         # ---- System diagnostics ----
         elif query.data == "admin:diagnostics":

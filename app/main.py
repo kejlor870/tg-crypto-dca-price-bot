@@ -7,6 +7,7 @@ from app.handlers import button_handler, start, buy_command, sell_command, handl
 from database.database import Database
 from database.transaction_repository import TransactionRepository
 from services.activity_chart_service import ActivityChartService
+from services.backup_service import BackupService
 from services.transaction_service import TransactionService
 
 
@@ -49,6 +50,7 @@ def main() -> None:
         application.bot_data["transaction_service"] = service
         application.bot_data["database"] = db
         application.bot_data["activity_chart_service"] = (ActivityChartService())
+        application.bot_data["backup_service"] = BackupService(config.database_path)
 
         application.add_handler(CommandHandler("start", start))
         application.add_handler(CommandHandler("buy", buy_command))

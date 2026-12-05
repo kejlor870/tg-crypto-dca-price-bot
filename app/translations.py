@@ -133,6 +133,9 @@ TRANSLATIONS = {
         "used_futures_label": "Used features",
         "user_activity_period_label": "User activity - last 7 days",
         "users_label": "Users",
+        # - Database backup
+        "db_backup_label": "🗄️ Database backup",
+        "db_backup_error": "❌ Failed to create or send database backup.",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -272,6 +275,9 @@ TRANSLATIONS = {
         "used_futures_label": "Użyli funkcji",
         "user_activity_period_label": "Aktywność użytkowników – ostatnie 7 dni",
         "users_label": "Użytkownicy",
+        # - Database backup
+        "db_backup_label": "🗄️Kopia zapasowa bazy danych",
+        "db_backup_error": "❌ Nie udało się utworzyć lub wysłać kopii zapasowej bazy danych.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

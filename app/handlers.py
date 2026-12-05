@@ -322,14 +322,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                     await query.message.reply_document(
                         document=backup_file,
                         filename=f"crypto_tg_bot_backup_{time.strftime('%Y%m%d_%H%M%S')}.db",
-                        caption="🗄️ Database backup",
+                        caption=translate(language, 'db_backup_label'),
                     )
 
             except Exception:
                 logger.exception("Failed to create or send database backup")
 
                 await query.message.reply_text(
-                    "❌ Failed to create or send database backup."
+                    translate(language, 'db_backup_error')
                 )
 
             finally:

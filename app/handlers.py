@@ -44,8 +44,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     #         await update.callback_query.answer("Access denied.", show_alert=True)
     #     return
 
-    # Translate purpose
+    # Translate & activity purpose
     db = context.application.bot_data["database"]
+    # - User activity reg
+    db.register_user_activity(update.effective_user.id, is_start=True)
+    # - User language fetch
     language = db.get_language(update.effective_user.id)
 
     lines = [
@@ -249,9 +252,13 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     user_id = update.effective_user.id
 
-    # Language change purpose
+    # Translate & activity purpose
     db = context.application.bot_data["database"]
-    language = db.get_language(update.effective_user.id)
+    # - User activity reg
+    if query.data != "start":
+        db.register_user_activity(user_id)
+    # - User language fetch
+    language = db.get_language(user_id)
 
     # ------------------------------------------------------------------
     # -------- Admin callbacks must be authorized independently --------
@@ -688,9 +695,12 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
 
     user_id = update.effective_user.id
 
-    # Translation purpose
+    # Translation & activity purpose
     db = context.application.bot_data["database"]
-    language = db.get_language(update.effective_user.id)
+    # - User activity
+    db.register_user_activity(user_id)
+    # - Translation
+    language = db.get_language(user_id)
 
     operation = operation.upper()
 
@@ -847,8 +857,9 @@ async def portfolio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     user_id = update.effective_user.id
 
-    # Transaltion purpose
+    # Translation & activity purpose
     db = context.application.bot_data["database"]
+    db.register_user_activity(user_id)
     language = db.get_language(user_id)
 
     message = get_portfolio_messages(context, user_id, language)
@@ -874,8 +885,9 @@ async def history_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     #     await update.message.reply_text("Access denied.")
     #     return
 
-    # Translation purpose
+    # Translation & activity purpose
     db = context.application.bot_data["database"]
+    db.register_user_activity(update.effective_user.id)
     language = db.get_language(update.effective_user.id)
 
     message = (
@@ -904,8 +916,9 @@ async def settings_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     #     await update.message.reply_text("Access denied.")
     #     return
 
-    # Translation purpose
+    # Translation & activity purpose
     db = context.application.bot_data["database"]
+    db.register_user_activity(update.effective_user.id)
     language = db.get_language(update.effective_user.id)
 
     message = translate(language, "settings_title")

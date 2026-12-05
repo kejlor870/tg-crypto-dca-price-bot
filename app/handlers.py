@@ -253,6 +253,62 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     db = context.application.bot_data["database"]
     language = db.get_language(update.effective_user.id)
 
+    # ------------------------------------------------------------------
+    # -------- Admin callbacks must be authorized independently --------
+    # ------------------------------------------------------------------
+    if query.data and query.data.startswith("admin:"):
+        admin_id = context.application.bot_data["telegram_user_id"]
+
+        if user_id != admin_id:
+            await query.answer("Access denied.", show_alert=True)
+            return
+
+        await query.answer()
+
+        if query.data == "admin:stats":
+            message = (
+                "📊 <b>Statistics</b>\n\n"
+                "Statistics are not implemented yet."
+            )
+
+        elif query.data == "admin:activity":
+            message = (
+                "📈 <b>User activity</b>\n\n"
+                "The activity chart is not implemented yet."
+            )
+
+        elif query.data == "admin:backup_db":
+            message = (
+                "🗄️ <b>Database backup</b>\n\n"
+                "Database backup is not implemented yet."
+            )
+
+        elif query.data == "admin:diagnostics":
+            message = (
+                "🩺 <b>System diagnostics</b>\n\n"
+                "Diagnostics are not implemented yet."
+            )
+
+        else:
+            message = "Unknown admin option."
+
+        if query.message:
+            try:
+                await query.edit_message_text(
+                    text=message,
+                    parse_mode="HTML",
+                    reply_markup=admin_keyboard(language),
+                )
+            except BadRequest as exc:
+                if "Message is not modified" not in str(exc):
+                    raise
+
+        return
+
+    # ----------------------------------------------------
+    # --------------- NORMAL BTNs HANDLING ---------------
+    # ----------------------------------------------------
+
     await query.answer()
     reply_markup = main_menu_keyboard(language)
 

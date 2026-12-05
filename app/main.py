@@ -6,6 +6,7 @@ from app.handlers import button_handler, start, buy_command, sell_command, handl
     history_command, settings_command, admin_command
 from database.database import Database
 from database.transaction_repository import TransactionRepository
+from services.activity_chart_service import ActivityChartService
 from services.transaction_service import TransactionService
 
 
@@ -47,6 +48,7 @@ def main() -> None:
         application.bot_data["telegram_user_id"] = config.telegram_user_id
         application.bot_data["transaction_service"] = service
         application.bot_data["database"] = db
+        application.bot_data["activity_chart_service"] = (ActivityChartService())
 
         application.add_handler(CommandHandler("start", start))
         application.add_handler(CommandHandler("buy", buy_command))

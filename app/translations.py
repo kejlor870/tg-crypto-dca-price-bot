@@ -125,6 +125,9 @@ TRANSLATIONS = {
         "users_w_future_label": "🛠️ Users who used a feature: {users_used_future}\n",
         "active_today_label": "📅 Active today: {active_today_users}\n",
         "new_users_today_label": "🆕 New users today: {new_today}",
+        # - Activity chart
+        "user_activity_title": "📈 User activity - last 7 days\n\n",
+        "user_activity_desc": "Daily overview of active users, bot starts, and users who used a feature.",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -256,6 +259,9 @@ TRANSLATIONS = {
         "users_w_future_label": "🛠️ Użytkownicy, którzy skorzystali z funkcji: {users_used_future}\n",
         "active_today_label": "📅 Aktywni dzisiaj: {active_today_users}\n",
         "new_users_today_label": "🆕 Nowi użytkownicy dzisiaj: {new_today}",
+        # - Activity chart
+        "user_activity_title": "📈 Aktywność użytkowników – ostatnie 7 dni\n\n",
+        "user_activity_desc": "Codzienny przegląd aktywnych użytkowników, uruchomień bota oraz użytkowników, którzy skorzystali z funkcji.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

@@ -8,7 +8,7 @@ from html import escape
 from io import BytesIO
 from uuid import UUID
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 
@@ -16,6 +16,7 @@ from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_men
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
     settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard
 from app.translations import translate
+from services.activity_chart_service import ActivityChartService
 from services.export_service import export_transactions_csv
 
 logger = logging.getLogger(__name__)
@@ -272,6 +273,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         await query.answer()
 
+        # ---- Statistics overview ----
         if query.data == "admin:stats":
             stats = db.get_user_statistics()
 
@@ -283,18 +285,44 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 f"{translate(language, 'new_users_today_label', new_today=stats['new_today'])}"
             )
 
+        # ---- Users activity chart ----
         elif query.data == "admin:activity":
-            message = (
-                "📈 <b>User activity</b>\n\n"
-                "The activity chart is not implemented yet."
-            )
+            daily_activity = db.get_daily_activity(days=7)
 
+            chart_service = context.application.bot_data["activity_chart_service"]
+            chart_bytes = await chart_service.generate_chart(daily_activity)
+
+            if query.message:
+                try:
+                    await query.edit_message_media(
+                        media=InputMediaPhoto(
+                            media=BytesIO(chart_bytes),
+                            caption=(
+                                f"{translate(language, 'user_activity_title')}"
+                                f"{translate(language, 'user_activity_desc')}"
+                            )
+                        ),
+                        reply_markup=admin_keyboard(language),
+                    )
+                except BadRequest as exc:
+                    if "Message is not modified" not in str(exc):
+                        raise
+
+            return
+
+            # message = (
+            #     "📈 <b>User activity</b>\n\n"
+            #     "The activity chart is not implemented yet."
+            # )
+
+        # ---- Database backup ----
         elif query.data == "admin:backup_db":
             message = (
                 "🗄️ <b>Database backup</b>\n\n"
                 "Database backup is not implemented yet."
             )
 
+        # ---- System diagnostics ----
         elif query.data == "admin:diagnostics":
             message = (
                 "🩺 <b>System diagnostics</b>\n\n"
@@ -305,15 +333,24 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             message = "Unknown admin option."
 
         if query.message:
-            try:
-                await query.edit_message_text(
+            if query.message.photo:
+                await query.message.delete()
+
+                await query.message.chat.send_message(
                     text=message,
                     parse_mode="HTML",
                     reply_markup=admin_keyboard(language),
                 )
-            except BadRequest as exc:
-                if "Message is not modified" not in str(exc):
-                    raise
+            else:
+                try:
+                    await query.edit_message_text(
+                        text=message,
+                        parse_mode="HTML",
+                        reply_markup=admin_keyboard(language),
+                    )
+                except BadRequest as exc:
+                    if "Message is not modified" not in str(exc):
+                        raise
 
         return
 

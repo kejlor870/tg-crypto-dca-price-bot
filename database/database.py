@@ -1,6 +1,7 @@
+from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 
 class Database:
@@ -251,6 +252,55 @@ class Database:
             "active_today": active_today,
             "new_today": new_today,
         }
+
+    def get_daily_activity(self, days: int = 7) -> list[dict[str, int | str]]:
+        if isinstance(days, bool) or not isinstance(days, int) or days < 1:
+            raise ValueError("days must be a positive integer")
+
+        today = datetime.now(timezone.utc).date()
+        start_date = today - timedelta(days=days - 1)
+
+        cursor = self._connection.cursor()
+        cursor.execute(
+            """
+            SELECT
+                activity_date,
+                COUNT(*) AS active_users,
+                SUM(started) AS started_users,
+                SUM(used_feature) AS feature_users
+            FROM user_activity_daily
+            WHERE activity_date BETWEEN ? AND ?
+            GROUP BY activity_date
+            ORDER BY activity_date
+            """,
+            (start_date.isoformat(), today.isoformat()),
+        )
+
+        rows = cursor.fetchall()
+        activity_by_date = {
+            row[0]: {
+                "active_users": row[1],
+                "started_users": row[2],
+                "feature_users": row[3],
+            }
+            for row in rows
+        }
+
+        result = []
+        for offset in range(days):
+            date = start_date + timedelta(days=offset)
+            date_str = date.isoformat()
+            values = activity_by_date.get(
+                date_str,
+                {
+                    "active_users": 0,
+                    "started_users": 0,
+                    "feature_users": 0,
+                },
+            )
+            result.append({"date": date_str, **values})
+
+        return result
 
     @property
     def connection(self) -> sqlite3.Connection:

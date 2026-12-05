@@ -276,12 +276,11 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             stats = db.get_user_statistics()
 
             message = (
-                "📊 <b>Statistics</b>\n\n"
-                f"👥 Total users: {stats['total_users']}\n"
-                f"🛠️ Users who used a feature: "
-                f"{stats['users_used_feature']}\n"
-                f"📅 Active today: {stats['active_today']}\n"
-                f"🆕 New users today: {stats['new_today']}"
+                f"{translate(language, 'statistics_title')}"
+                f"{translate(language, 'total_users_label', total_users=stats['total_users'])}"
+                f"{translate(language, 'users_w_future_label', users_used_future=stats['users_used_feature'])}"
+                f"{translate(language, 'active_today_label', active_today_users=stats['active_today'])}"
+                f"{translate(language, 'new_users_today_label', new_today=stats['new_today'])}"
             )
 
         elif query.data == "admin:activity":

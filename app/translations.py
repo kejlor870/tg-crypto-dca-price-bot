@@ -119,6 +119,12 @@ TRANSLATIONS = {
         # ------ Admin panel ------
         "admin_title": "🔐 <b>Admin panel</b>\n\n",
         "admin_example": "Select an administrative option.",
+        # - Statistics
+        "statistics_title": "📊 <b>Statistics</b>\n\n",
+        "total_users_label": "👥 Total users: {total_users}\n",
+        "users_w_future_label": "🛠️ Users who used a feature: {users_used_future}\n",
+        "active_today_label": "📅 Active today: {active_today_users}\n",
+        "new_users_today_label": "🆕 New users today: {new_today}",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -244,6 +250,12 @@ TRANSLATIONS = {
         # ------ Admin panel ------
         "admin_title": "🔐 <b>Panel admina</b>\n\n",
         "admin_example": "Wybierz opcję admina.",
+        # - Statistics
+        "statistics_title": "📊 <b>Statystyki</b>\n\n",
+        "total_users_label": "👥 Łączna liczba użytkowników: {total_users}\n",
+        "users_w_future_label": "🛠️ Użytkownicy, którzy skorzystali z funkcji: {users_used_future}\n",
+        "active_today_label": "📅 Aktywni dzisiaj: {active_today_users}\n",
+        "new_users_today_label": "🆕 Nowi użytkownicy dzisiaj: {new_today}",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

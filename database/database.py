@@ -205,6 +205,53 @@ class Database:
             self._connection.rollback()
             raise
 
+    # Users statistics for admin panel
+    def get_user_statistics(self) -> dict[str, int]:
+        today = datetime.now(timezone.utc).date().isoformat()
+
+        cursor = self._connection.cursor()
+
+        # Fetch number of total users
+        cursor.execute(
+            """
+            SELECT 
+                COUNT(*) AS total_users,
+                COALESCE(SUM(used_feature), 0) AS users_used_feature
+            FROM users
+            """
+        )
+        users_row = cursor.fetchone()
+
+        # Fetch total number of active users today
+        cursor.execute(
+            """
+            SELECT COUNT(*)
+            FROM user_activity_daily
+            WHERE activity_date = ?
+                AND (started = 1 OR used_feature = 1)
+            """,
+            (today,)
+        )
+        active_today = cursor.fetchone()[0]
+
+        # Fetch today new users
+        cursor.execute(
+            """
+            SELECT COUNT(*)
+            FROM users
+            WHERE substr(first_seen_at, 1, 10) = ?
+            """,
+            (today,)
+        )
+        new_today = cursor.fetchone()[0]
+
+        return {
+            "total_users": users_row[0],
+            "users_used_feature": users_row[1],
+            "active_today": active_today,
+            "new_today": new_today,
+        }
+
     @property
     def connection(self) -> sqlite3.Connection:
         return self._connection

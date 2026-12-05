@@ -193,6 +193,29 @@ class TestDatabase(unittest.TestCase):
                 self.assertEqual(expected.quantity, actual.quantity)
                 self.assertEqual(expected.price, actual.price)
 
+    def test_get_user_statistics(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            db_path = str(Path(tmp_dir) / "test.db")
+            db = Database(db_path)
+
+            try:
+                db.initialize()
+
+                # New user who has only started the bot.
+                db.register_user_activity(1001, is_start=True)
+
+                # User who has started the bot and used a feature.
+                db.register_user_activity(1002, is_start=True)
+                db.register_user_activity(1002)
+
+                stats = db.get_user_statistics()
+            finally:
+                db.close()
+
+        self.assertEqual(2, stats["total_users"])
+        self.assertEqual(1, stats["users_used_feature"])
+        self.assertEqual(2, stats["active_today"])
+        self.assertEqual(2, stats["new_today"])
 
 if __name__ == "__main__":
     unittest.main()

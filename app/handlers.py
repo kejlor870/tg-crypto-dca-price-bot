@@ -273,9 +273,15 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         await query.answer()
 
         if query.data == "admin:stats":
+            stats = db.get_user_statistics()
+
             message = (
                 "📊 <b>Statistics</b>\n\n"
-                "Statistics are not implemented yet."
+                f"👥 Total users: {stats['total_users']}\n"
+                f"🛠️ Users who used a feature: "
+                f"{stats['users_used_feature']}\n"
+                f"📅 Active today: {stats['active_today']}\n"
+                f"🆕 New users today: {stats['new_today']}"
             )
 
         elif query.data == "admin:activity":

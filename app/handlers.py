@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import sqlite3
 import time
+from datetime import datetime, timezone
 from decimal import InvalidOperation, Decimal
 from html import escape
 from io import BytesIO
@@ -343,9 +344,30 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             integrity = db.run_integrity_check()
             diagnostics = db.get_database_diagnostics()
 
+            # Database file size
             size_bytes = diagnostics["database_size_bytes"]
             size_mb = size_bytes / (1024 * 1024)
 
+            # Last activity time parse from ISO
+            raw_last_activity = diagnostics['last_activity']
+
+            if not raw_last_activity:
+                last_activity_str = "-"
+            else:
+                dt = (
+                    raw_last_activity
+                    if isinstance(raw_last_activity, datetime)
+                    else datetime.fromisoformat(str(raw_last_activity))
+                )
+
+                if dt.tzinfo is not None:
+                    dt_utc = dt.astimezone(timezone.utc)
+                    last_activity_str = f"{dt_utc.strftime('%Y-%m-%d %H:%M:%S')} UTC"
+
+                else:
+                    last_activity_str = dt.strftime("%Y-%m-%d %H:%M:%S")
+
+            # DB integrity status
             integrity_status = (
                 "✅ OK"
                 if integrity["status"] == "ok"
@@ -358,7 +380,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             lines.append(translate(language, 'registered_users_label', total_users=diagnostics['total_users']))
             lines.append(translate(language, 'total_transactions_label', total_transactions=diagnostics['total_transactions']))
             lines.append(translate(language, 'db_size_label', size_mb=f"{size_mb:.2f}"))
-            lines.append(translate(language, 'last_activ_label', last_activity=escape(str(diagnostics['last_activity']))))
+            lines.append(translate(language, 'last_activ_label', last_activity=escape(last_activity_str)))
 
             if integrity["status"] != "ok":
                 lines.append(translate(language, 'integrity_details_title'))

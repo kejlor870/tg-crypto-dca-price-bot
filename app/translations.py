@@ -138,11 +138,11 @@ TRANSLATIONS = {
         "db_backup_error": "❌ Failed to create or send database backup.",
         # - Diagnostics
         "diagnostics_title": "🩺 <b>System diagnostics</b>\n\n",
-        "db_integrity_label": "Database integrity: {integrity_status}\n",
-        "registered_users_label": "Registered users: {total_users}\n",
-        "total_transactions_label": "Transactions: {total_transactions}\n",
-        "db_size_label": "Database size: {size_mb} MB\n",
-        "last_activ_label": "Last activity: {last_activity}",
+        "db_integrity_label": "Database integrity: <code>{integrity_status}</code>\n",
+        "registered_users_label": "Registered users: <code>{total_users}</code>\n",
+        "total_transactions_label": "Transactions: <code>{total_transactions}</code>\n",
+        "db_size_label": "Database size: <code>{size_mb}</code> MB\n",
+        "last_activ_label": "Last activity: <code>{last_activity}</code>",
         "integrity_details_title": "\n\n<b>Integrity details:</b>\n",
 
         # ------ Others ------
@@ -288,11 +288,11 @@ TRANSLATIONS = {
         "db_backup_error": "❌ Nie udało się utworzyć lub wysłać kopii zapasowej bazy danych.",
         # - Diagnostics
         "diagnostics_title": "🩺 <b>Diagnostyka systemu</b>\n\n",
-        "db_integrity_label": "Spójność bazy danych: {integrity_status}\n",
-        "registered_users_label": "Zarejestrowani użytkownicy: {total_users}\n",
-        "total_transactions_label": "Transakcje: {total_transactions}\n",
-        "db_size_label": "Rozmiar bazy danych: {size_mb} MB\n",
-        "last_activ_label": "Ostatnia aktywność: {last_activity}",
+        "db_integrity_label": "Spójność bazy danych: <code>{integrity_status}</code>\n",
+        "registered_users_label": "Zarejestrowani użytkownicy: <code>{total_users}</code>\n",
+        "total_transactions_label": "Transakcje: <code>{total_transactions}</code>\n",
+        "db_size_label": "Rozmiar bazy danych: <code>{size_mb}</code> MB\n",
+        "last_activ_label": "Ostatnia aktywność: <code>{last_activity}</code>",
         "integrity_details_title": "\n\n<b>Szczegóły spójności:</b>\n",
 
         # ------ Others ------

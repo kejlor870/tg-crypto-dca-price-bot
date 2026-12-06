@@ -136,6 +136,11 @@ TRANSLATIONS = {
         # - Database backup
         "db_backup_label": "🗄️ Database backup",
         "db_backup_error": "❌ Failed to create or send database backup.",
+        # - Diagnostics
+        "diagnostics_title": "🩺 <b>System diagnostics</b>\n\n",
+        "db_integrity_ok_label": "✅ Database integrity: OK\n",
+        "db_integrity_ok_desc": "<i>SQLite quick check passed.</i>",
+        "db_integrity_err_label": "❌ Database integrity: ERROR\n",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -278,6 +283,11 @@ TRANSLATIONS = {
         # - Database backup
         "db_backup_label": "🗄️Kopia zapasowa bazy danych",
         "db_backup_error": "❌ Nie udało się utworzyć lub wysłać kopii zapasowej bazy danych.",
+        # - Diagnostics
+        "diagnostics_title": "🩺 <b>Diagnostyka systemu</b>\n\n",
+        "db_integrity_ok_label": "✅ Spójność bazy danych: OK\n",
+        "db_integrity_ok_desc": "<i>Szybkie sprawdzenie SQLite przeszło pomyślnie.</i>",
+        "db_integrity_err_label": "❌ Spójność bazy danych: ERROR\n",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

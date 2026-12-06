@@ -338,17 +338,21 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
             return
 
-            # message = (
-            #     "🗄️ <b>Database backup</b>\n\n"
-            #     "Database backup is not implemented yet."
-            # )
-
         # ---- System diagnostics ----
         elif query.data == "admin:diagnostics":
-            message = (
-                "🩺 <b>System diagnostics</b>\n\n"
-                "Diagnostics are not implemented yet."
-            )
+            result = db.run_integrity_check()
+
+            lines = [translate(language, "diagnostics_title"),]
+
+            if result["status"] == "ok":
+                lines.append(translate(language, "db_integrity_ok_label"))
+                lines.append(translate(language, "db_integrity_ok_desc"))
+            else:
+                lines.append(translate(language, "db_integrity_err_label"))
+                err_text = str(result.get("message") or "Unknown error")[:1000]
+                lines.append(f"<code>{escape(err_text)}</code>")
+
+            message = "\n".join(lines)
 
         else:
             message = "Unknown admin option."

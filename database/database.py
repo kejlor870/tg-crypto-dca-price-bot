@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 
 class Database:
@@ -325,6 +326,35 @@ class Database:
                 "status": "error",
                 "message": str(exc),
             }
+
+    def get_database_diagnostics(self) -> dict[str, int | str]:
+        cursor = self._connection.cursor()
+
+        cursor.execute("SELECT COUNT(*) FROM users")
+        total_users = cursor.fetchone()[0]
+
+        cursor.execute("SELECT COUNT(*) FROM transactions")
+        total_transactions = cursor.fetchone()[0]
+
+        cursor.execute("SELECT MAX(last_seen_at) FROM users")
+        last_activity = cursor.fetchone()[0] or "No activity recorded"
+
+        database_path = Path(self._connection.execute(
+            "PRAGMA database_list"
+        ).fetchone()[2])
+
+        database_size = (
+            database_path.stat().st_size
+            if database_path.is_file()
+            else 0
+        )
+
+        return {
+            "total_users": total_users,
+            "total_transactions": total_transactions,
+            "database_size_bytes": database_size,
+            "last_activity": last_activity,
+        }
 
     @property
     def connection(self) -> sqlite3.Connection:

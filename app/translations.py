@@ -138,9 +138,12 @@ TRANSLATIONS = {
         "db_backup_error": "❌ Failed to create or send database backup.",
         # - Diagnostics
         "diagnostics_title": "🩺 <b>System diagnostics</b>\n\n",
-        "db_integrity_ok_label": "✅ Database integrity: OK\n",
-        "db_integrity_ok_desc": "<i>SQLite quick check passed.</i>",
-        "db_integrity_err_label": "❌ Database integrity: ERROR\n",
+        "db_integrity_label": "Database integrity: {integrity_status}\n",
+        "registered_users_label": "Registered users: {total_users}\n",
+        "total_transactions_label": "Transactions: {total_transactions}\n",
+        "db_size_label": "Database size: {size_mb} MB\n",
+        "last_activ_label": "Last activity: {last_activity}",
+        "integrity_details_title": "\n\n<b>Integrity details:</b>\n",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -285,9 +288,12 @@ TRANSLATIONS = {
         "db_backup_error": "❌ Nie udało się utworzyć lub wysłać kopii zapasowej bazy danych.",
         # - Diagnostics
         "diagnostics_title": "🩺 <b>Diagnostyka systemu</b>\n\n",
-        "db_integrity_ok_label": "✅ Spójność bazy danych: OK\n",
-        "db_integrity_ok_desc": "<i>Szybkie sprawdzenie SQLite przeszło pomyślnie.</i>",
-        "db_integrity_err_label": "❌ Spójność bazy danych: ERROR\n",
+        "db_integrity_label": "Spójność bazy danych: {integrity_status}\n",
+        "registered_users_label": "Zarejestrowani użytkownicy: {total_users}\n",
+        "total_transactions_label": "Transakcje: {total_transactions}\n",
+        "db_size_label": "Rozmiar bazy danych: {size_mb} MB\n",
+        "last_activ_label": "Ostatnia aktywność: {last_activity}",
+        "integrity_details_title": "\n\n<b>Szczegóły spójności:</b>\n",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

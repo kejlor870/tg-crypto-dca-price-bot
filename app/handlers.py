@@ -340,17 +340,29 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         # ---- System diagnostics ----
         elif query.data == "admin:diagnostics":
-            result = db.run_integrity_check()
+            integrity = db.run_integrity_check()
+            diagnostics = db.get_database_diagnostics()
 
-            lines = [translate(language, "diagnostics_title"),]
+            size_bytes = diagnostics["database_size_bytes"]
+            size_mb = size_bytes / (1024 * 1024)
 
-            if result["status"] == "ok":
-                lines.append(translate(language, "db_integrity_ok_label"))
-                lines.append(translate(language, "db_integrity_ok_desc"))
-            else:
-                lines.append(translate(language, "db_integrity_err_label"))
-                err_text = str(result.get("message") or "Unknown error")[:1000]
-                lines.append(f"<code>{escape(err_text)}</code>")
+            integrity_status = (
+                "✅ OK"
+                if integrity["status"] == "ok"
+                else "❌ ERROR"
+            )
+
+            lines = [translate(language, 'diagnostics_title')]
+
+            lines.append(translate(language, 'db_integrity_label', integrity_status=integrity_status))
+            lines.append(translate(language, 'registered_users_label', total_users=diagnostics['total_users']))
+            lines.append(translate(language, 'total_transactions_label', total_transactions=diagnostics['total_transactions']))
+            lines.append(translate(language, 'db_size_label', size_mb=f"{size_mb:.2f}"))
+            lines.append(translate(language, 'last_activ_label', last_activity=escape(str(diagnostics['last_activity']))))
+
+            if integrity["status"] != "ok":
+                lines.append(translate(language, 'integrity_details_title'))
+                lines.append(f"<code>{escape(integrity['message'])}</code>")
 
             message = "\n".join(lines)
 

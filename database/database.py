@@ -261,45 +261,75 @@ class Database:
         today = datetime.now(timezone.utc).date()
         start_date = today - timedelta(days=days - 1)
 
+        start_date_str = start_date.isoformat()
+        today_str = today.isoformat()
+
         cursor = self._connection.cursor()
         cursor.execute(
             """
             SELECT
                 activity_date,
-                COUNT(*) AS active_users,
-                SUM(started) AS started_users,
-                SUM(used_feature) AS feature_users
+                SUM(used_feature) AS feature_users,
+                SUM(
+                    CASE
+                        WHEN started = 1 AND used_feature = 0 THEN 1
+                        ELSE 0
+                    END
+                ) AS start_only_users
             FROM user_activity_daily
             WHERE activity_date BETWEEN ? AND ?
             GROUP BY activity_date
-            ORDER BY activity_date
             """,
-            (start_date.isoformat(), today.isoformat()),
+            (start_date_str, today_str),
         )
 
-        rows = cursor.fetchall()
         activity_by_date = {
             row[0]: {
-                "active_users": row[1],
-                "started_users": row[2],
-                "feature_users": row[3],
+                "feature_users": row[1] or 0,
+                "start_only_users": row[2] or 0,
             }
-            for row in rows
+            for row in cursor.fetchall()
+        }
+
+        cursor.execute(
+            """
+            SELECT
+                substr(started_at, 1, 10) AS activity_date,
+                COUNT(*) AS new_users
+            FROM users
+            WHERE started_at IS NOT NULL
+              AND substr(started_at, 1, 10) BETWEEN ? AND ?
+            GROUP BY substr(started_at, 1, 10)
+            """,
+            (start_date_str, today_str),
+        )
+
+        new_users_by_date = {
+            row[0]: row[1]
+            for row in cursor.fetchall()
         }
 
         result = []
         for offset in range(days):
             date = start_date + timedelta(days=offset)
             date_str = date.isoformat()
-            values = activity_by_date.get(
+
+            activity = activity_by_date.get(
                 date_str,
                 {
-                    "active_users": 0,
-                    "started_users": 0,
                     "feature_users": 0,
+                    "start_only_users": 0,
                 },
             )
-            result.append({"date": date_str, **values})
+
+            result.append(
+                {
+                    "date": date_str,
+                    "new_users": new_users_by_date.get(date_str, 0),
+                    "feature_users": activity["feature_users"],
+                    "start_only_users": activity["start_only_users"],
+                }
+            )
 
         return result
 

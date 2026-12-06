@@ -301,7 +301,8 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                             caption=(
                                 f"{translate(language, 'user_activity_title')}"
                                 f"{translate(language, 'user_activity_desc')}"
-                            )
+                            ),
+                            parse_mode="HTML"
                         ),
                         reply_markup=admin_keyboard(language),
                     )

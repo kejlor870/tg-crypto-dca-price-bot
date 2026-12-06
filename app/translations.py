@@ -126,8 +126,11 @@ TRANSLATIONS = {
         "active_today_label": "📅 Active today: {active_today_users}\n",
         "new_users_today_label": "🆕 New users today: {new_today}",
         # - Activity chart
-        "user_activity_title": "📈 User activity - last 7 days\n\n",
-        "user_activity_desc": "Daily overview of active users, bot starts, and users who used a feature.",
+        "user_activity_title": "📈 <b>User activity</b> - last 7 days\n\n",
+        "user_activity_desc": "🔵 <u>New users</u> - accounts that launched a bot for the first time on a given day.\n"
+                              "🟢 <u>Used features</u> - accounts that used at least one feature on a given day.\n"
+                              "🔴 <u>Start only</u> - accounts that launched the bot but did not use any of its features that day.\n\n"
+                              "📊 <i>The data shows the number of unique Telegram accounts per day.</i>",
         "active_users_label": "Active users",
         "started_bot_label": "Started bot",
         "used_futures_label": "Used features",
@@ -276,8 +279,11 @@ TRANSLATIONS = {
         "active_today_label": "📅 Aktywni dzisiaj: {active_today_users}\n",
         "new_users_today_label": "🆕 Nowi użytkownicy dzisiaj: {new_today}",
         # - Activity chart
-        "user_activity_title": "📈 Aktywność użytkowników – ostatnie 7 dni\n\n",
-        "user_activity_desc": "Codzienny przegląd aktywnych użytkowników, uruchomień bota oraz użytkowników, którzy skorzystali z funkcji.",
+        "user_activity_title": "📈 <b>Aktywność użytkowników</b> – ostatnie 7 dni\n\n",
+        "user_activity_desc": "🔵 <u>New users</u> - konta, które po raz pierwszy uruchomiły bota danego dnia.\n"
+                              "🟢 <u>Used features</u> - konta, które skorzystały z co najmniej jednej funkcji danego dnia.\n"
+                              "🔴 <u>Start only</u> - konta, które uruchomiły bota, ale nie skorzystały z żadnej funkcji tego dnia.\n\n"
+                              "📊 <i>Dane przedstawiają liczbę unikalnych kont Telegram dziennie.</i>",
         "active_users_label": "Aktywni użytkownicy",
         "started_bot_label": "Uruchomiło",
         "used_futures_label": "Użyli funkcji",

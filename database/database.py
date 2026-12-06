@@ -302,6 +302,30 @@ class Database:
 
         return result
 
+    def run_integrity_check(self) -> dict[str, str]:
+        try:
+            cursor = self._connection.execute("PRAGMA quick_check")
+            rows = cursor.fetchall()
+
+            if rows == [("ok",)]:
+                return {
+                    "status": "ok",
+                    "message": "Database integrity check passed.",
+                }
+
+            details = "; ".join(str(row[0]) for row in rows)
+
+            return {
+                "status": "error",
+                "message": details or "Database integrity check failed.",
+            }
+
+        except sqlite3.Error as exc:
+            return {
+                "status": "error",
+                "message": str(exc),
+            }
+
     @property
     def connection(self) -> sqlite3.Connection:
         return self._connection

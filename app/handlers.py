@@ -276,7 +276,8 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         # ---- Statistics overview ----
         if query.data == "admin:stats":
-            stats = db.get_user_statistics()
+            admin_id = context.application.bot_data["telegram_user_id"]
+            stats = db.get_user_statistics(admin_ids=(admin_id,))
 
             message = (
                 f"{translate(language, 'statistics_title')}"
@@ -288,7 +289,8 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         # ---- Users activity chart ----
         elif query.data == "admin:activity":
-            daily_activity = db.get_daily_activity(days=7)
+            admin_id = context.application.bot_data["telegram_user_id"]
+            daily_activity = db.get_daily_activity(days=7, admin_ids=(admin_id,))
 
             chart_service = context.application.bot_data["activity_chart_service"]
             chart_bytes = await chart_service.generate_chart(daily_activity)

@@ -80,3 +80,31 @@ class LoggingService:
             errors.append("".join(current_entry))
 
         return errors
+
+    def get_errors_page(self, page: int = 0, page_size: int = 5) -> tuple[list[str], int]:
+        if isinstance(page, bool) or not isinstance(page, int) or page < 0:
+            raise ValueError("Page must be a non-negative integer")
+
+        if (
+            isinstance(page_size, bool)
+            or not isinstance(page_size, int)
+            or page_size < 1
+        ):
+            raise ValueError("page_size must be a positive integer")
+
+        errors = self.get_errors()
+        total_pages = (len(errors) + page_size - 1) // page_size
+
+        if total_pages == 0:
+            return [], 0
+
+        # Go to last page if needed page is more than total pages
+        if page >= total_pages:
+            page = total_pages - 1
+
+        # Start point to cut out error to display
+        start = page * page_size
+        # End point to cut out error to display
+        end = start * page_size
+
+        return errors[start:end], total_pages

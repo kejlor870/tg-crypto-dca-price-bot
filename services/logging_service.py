@@ -43,4 +43,40 @@ class LoggingService:
             force=True,
         )
 
+    def get_errors(self) -> list[str]:
+        log_file = self._log_dir / "bot.log"
 
+        if not log_file.exists():
+            return []
+
+        errors: list[str] = []
+        current_entry: list[str] = []
+        is_error = False
+
+        with log_file.open("r", encoding="utf-8") as file:
+            for line in file:
+                is_new_entry = (
+                    " | DEBUG | " in line
+                    or " | INFO | " in line
+                    or " | WARNING | " in line
+                    or " | ERROR | " in line
+                    or " | CRITICAL | " in line
+                )
+
+                if is_new_entry:
+                    if current_entry and is_error:
+                        errors.append("".join(current_entry))
+
+                    is_error = (
+                        " | ERROR | " in line
+                        or " | CRITICAL | " in line
+                    )
+                    current_entry = [line] if is_error else []
+                elif is_error:
+                    # Trackbacks adding
+                    current_entry.append(line)
+
+        if current_entry and is_error:
+            errors.append("".join(current_entry))
+
+        return errors

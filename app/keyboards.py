@@ -292,3 +292,20 @@ def admin_keyboard(language: str = "en") -> InlineKeyboardMarkup:
         ],
     ])
 
+
+def diagnostics_keyboard(language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "show_bot_errors"),
+                callback_data="admin:errors:0",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "back_to_admin"),
+                callback_data="admin:panel",
+            ),
+        ],
+    ])
+

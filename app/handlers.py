@@ -15,7 +15,7 @@ from telegram.ext import ContextTypes
 
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
-    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard
+    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard, diagnostics_keyboard
 from app.translations import translate
 from services.activity_chart_service import ActivityChartService
 from services.export_service import export_transactions_csv
@@ -273,6 +273,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             return
 
         await query.answer()
+        reply_markup = admin_keyboard(language)
 
         # ---- Statistics overview ----
         if query.data == "admin:stats":
@@ -390,6 +391,15 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 lines.append(f"<code>{escape(integrity['message'])}</code>")
 
             message = "\n".join(lines)
+            reply_markup = diagnostics_keyboard(language)
+
+        # ---- Return to main Admin Panel ----
+        elif query.data == "admin:panel":
+            message = (
+                f"{translate(language, 'admin_title')}"
+                f"{translate(language, 'admin_example')}"
+            )
+            reply_markup = admin_keyboard(language)
 
         else:
             message = "Unknown admin option."
@@ -401,14 +411,14 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 await query.message.chat.send_message(
                     text=message,
                     parse_mode="HTML",
-                    reply_markup=admin_keyboard(language),
+                    reply_markup=reply_markup,
                 )
             else:
                 try:
                     await query.edit_message_text(
                         text=message,
                         parse_mode="HTML",
-                        reply_markup=admin_keyboard(language),
+                        reply_markup=reply_markup,
                     )
                 except BadRequest as exc:
                     if "Message is not modified" not in str(exc):

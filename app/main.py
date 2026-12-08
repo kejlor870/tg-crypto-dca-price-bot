@@ -8,10 +8,12 @@ from database.database import Database
 from database.transaction_repository import TransactionRepository
 from services.activity_chart_service import ActivityChartService
 from services.backup_service import BackupService
+from services.logging_service import LoggingService
 from services.transaction_service import TransactionService
 
 
 def main() -> None:
+    LoggingService().configure()
     config = load_config()
 
     # Create folder for database if it not exists

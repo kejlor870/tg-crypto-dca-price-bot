@@ -56,28 +56,62 @@ class LoggingService:
             r"\| (DEBUG|INFO|WARNING|ERROR|CRITICAL) \|"
         )
 
-        errors: list[str] = []
+        lifecycle_messages = (
+            "Starting Telegram bot",
+            "Database initialized successfully",
+            "Database connection closed",
+            "Bot process is shutting down",
+            "Loaded users:",
+            "Loaded all saved portfolios:",
+        )
+
+        entries: list[str] = []
         current_entry: list[str] = []
-        is_error = False
+        is_relevant = False
 
         with log_file.open("r", encoding="utf-8") as file:
             for line in file:
                 if entry_pattern.match(line):
-                    if current_entry and is_error:
-                        errors.append("".join(current_entry))
+                    if current_entry and is_relevant:
+                        entries.append("".join(current_entry))
 
-                    is_error = (
-                        "| ERROR |" in line
-                        or "| CRITICAL |" in line
+                    parts = line.split(" | ", 3)
+
+                    if len(parts) < 4:
+                        current_entry = []
+                        is_relevant = False
+                        continue
+
+                    level = parts[1]
+                    logger_name = parts[2]
+                    message = parts[3]
+
+                    is_error = level in ("ERROR", "CRITICAL")
+
+                    is_lifecycle = (
+                        level == "INFO"
+                        and any(
+                            marker in message
+                            for marker in lifecycle_messages
+                        )
                     )
-                    current_entry = [line] if is_error else []
-                elif is_error:
+
+                    # Ignore HTTP request logs from httpx.
+                    is_relevant = (
+                            logger_name != "httpx"
+                            and (is_error or is_lifecycle)
+                    )
+
+                    current_entry = [line] if is_relevant else []
+
+                elif is_relevant:
+                    # Keep traceback lines belonging to relevant entries.
                     current_entry.append(line)
 
-        if current_entry and is_error:
-            errors.append("".join(current_entry))
+        if current_entry and is_relevant:
+            entries.append("".join(current_entry))
 
-        return errors
+        return entries[::-1]
 
     def get_errors_page(self, page: int = 0, page_size: int = 5) -> tuple[list[str], int]:
         if isinstance(page, bool) or not isinstance(page, int) or page < 0:

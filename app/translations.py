@@ -152,6 +152,8 @@ TRANSLATIONS = {
         "back_to_admin": "🔙 Back to admin panel",
         "bot_errors_title": "📋 Bot errors",
         "no_bot_errors": "✅ No errors found in the log.",
+        "log_truncated": "<i>Log entry truncated.</i>",
+        "page_label": "Page: {page}/{total_pages}",
         "back_to_diagnostics": "🔙 Back to system diagnostics",
 
         # ------ Others ------
@@ -311,6 +313,8 @@ TRANSLATIONS = {
         "back_to_admin": "🔙 Powrót do panelu administratora",
         "bot_errors_title": "📋 Błędy bota",
         "no_bot_errors": "✅ Nie znaleziono błędów w logach.",
+        "log_truncated": "<i>Log skrócony.</i>",
+        "page_label": "Strona: {page}/{total_pages}",
         "back_to_diagnostics": "🔙 Powrót do diagnostyki systemu",
 
         # ------ Others ------

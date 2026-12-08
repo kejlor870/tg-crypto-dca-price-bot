@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import logging
 import sqlite3
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 class Database:
@@ -84,6 +87,7 @@ class Database:
 
         except sqlite3.Error:
             self._connection.rollback()
+            logger.exception("Failed to initialize database")
             raise
 
     def get_language(self, user_id: int) -> str:
@@ -127,6 +131,7 @@ class Database:
 
         except sqlite3.Error:
             self._connection.rollback()
+            logger.exception("Failed to save user language")
             raise
 
     def register_user_activity(self, user_id: int, *, is_start: bool = False) -> None:
@@ -205,6 +210,7 @@ class Database:
 
         except sqlite3.Error:
             self._connection.rollback()
+            logger.exception("Failed to register user activity")
             raise
 
     # Users statistics for admin panel

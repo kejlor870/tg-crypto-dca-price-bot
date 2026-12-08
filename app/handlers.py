@@ -426,9 +426,9 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                     message += f"<pre>{escape(error_text)}</pre>"
 
                     if truncated:
-                        message += "\n\n<i>Log entry truncated.</i>"
+                        message += f"\n\n{translate(language, 'log_truncated')}"
 
-                    message += f"Page: \n\n{page + 1}/{total_pages}"
+                    message += f"\n\n{translate(language, 'page_label', page=str(page + 1), total_pages=str(total_pages))}"
                     reply_markup = errors_keyboard(language, page, total_pages)
 
         # ---- Return to main Admin Panel ----

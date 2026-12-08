@@ -34,3 +34,4 @@ htmlcov/
 # Katalogi edytorów (opcjonalnie)
 .vscode/
 .idea/
+/logs/bot.log

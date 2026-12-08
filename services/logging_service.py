@@ -44,10 +44,17 @@ class LoggingService:
         )
 
     def get_errors(self) -> list[str]:
+        import re
+
         log_file = self._log_dir / "bot.log"
 
         if not log_file.exists():
             return []
+
+        entry_pattern = re.compile(
+            r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3} "
+            r"\| (DEBUG|INFO|WARNING|ERROR|CRITICAL) \|"
+        )
 
         errors: list[str] = []
         current_entry: list[str] = []
@@ -55,25 +62,16 @@ class LoggingService:
 
         with log_file.open("r", encoding="utf-8") as file:
             for line in file:
-                is_new_entry = (
-                    " | DEBUG | " in line
-                    or " | INFO | " in line
-                    or " | WARNING | " in line
-                    or " | ERROR | " in line
-                    or " | CRITICAL | " in line
-                )
-
-                if is_new_entry:
+                if entry_pattern.match(line):
                     if current_entry and is_error:
                         errors.append("".join(current_entry))
 
                     is_error = (
-                        " | ERROR | " in line
-                        or " | CRITICAL | " in line
+                        "| ERROR |" in line
+                        or "| CRITICAL |" in line
                     )
                     current_entry = [line] if is_error else []
                 elif is_error:
-                    # Trackbacks adding
                     current_entry.append(line)
 
         if current_entry and is_error:
@@ -105,6 +103,6 @@ class LoggingService:
         # Start point to cut out error to display
         start = page * page_size
         # End point to cut out error to display
-        end = start * page_size
+        end = start + page_size
 
         return errors[start:end], total_pages

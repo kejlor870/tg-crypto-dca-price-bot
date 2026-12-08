@@ -15,10 +15,12 @@ from telegram.ext import ContextTypes
 
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
-    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard, diagnostics_keyboard
+    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard, diagnostics_keyboard, \
+    errors_keyboard
 from app.translations import translate
 from services.activity_chart_service import ActivityChartService
 from services.export_service import export_transactions_csv
+from services.logging_service import LoggingService
 
 logger = logging.getLogger(__name__)
 
@@ -392,6 +394,42 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
             message = "\n".join(lines)
             reply_markup = diagnostics_keyboard(language)
+
+        # - ---- System diagnostics - display bot log errors ----
+        elif query.data.startswith("admin:errors:"):
+            message = f"<b>{escape(translate(language, 'bot_errors_title'))}</b>\n\n"
+
+            try:
+                page = int(query.data.rsplit(":", 1)[1])
+
+                if page < 0:
+                    raise ValueError("Page cannot be negative")
+
+            except ValueError:
+                message += translate(language, "no_bot_errors")
+                reply_markup = diagnostics_keyboard(language)
+
+            else:
+                logging_service = LoggingService()
+                errors, total_pages = logging_service.get_errors_page(page, page_size=1)
+
+                if not errors:
+                    message += translate(language, "no_bot_errors")
+                    reply_markup = diagnostics_keyboard(language)
+
+                else:
+                    # Limit the length of the raw entry
+                    error_text = errors[0]
+                    truncated = len(error_text) > 2500
+                    error_text = error_text[:2500]
+
+                    message += f"<pre>{escape(error_text)}</pre>"
+
+                    if truncated:
+                        message += "\n\n<i>Log entry truncated.</i>"
+
+                    message += f"Page: \n\n{page + 1}/{total_pages}"
+                    reply_markup = errors_keyboard(language, page, total_pages)
 
         # ---- Return to main Admin Panel ----
         elif query.data == "admin:panel":

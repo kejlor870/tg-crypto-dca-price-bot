@@ -309,3 +309,35 @@ def diagnostics_keyboard(language: str = "en") -> InlineKeyboardMarkup:
         ],
     ])
 
+
+def errors_keyboard(language: str, page: int, total_pages: int) -> InlineKeyboardMarkup:
+    keyboard = []
+    navigation_row = []
+
+    if page > 0:
+        navigation_row.append(
+            InlineKeyboardButton(
+                "⬅️",
+                callback_data=f"admin:errors:{page - 1}",
+            )
+        )
+
+    if page + 1 < total_pages:
+        navigation_row.append(
+            InlineKeyboardButton(
+                "➡️",
+                callback_data=f"admin:errors:{page + 1}",
+            )
+        )
+
+    if navigation_row:
+        keyboard.append(navigation_row)
+
+    keyboard.append([
+        InlineKeyboardButton(
+            translate(language, "back_to_diagnostics"),
+            callback_data="admin:diagnostics",
+        )
+    ])
+
+    return InlineKeyboardMarkup(keyboard)

@@ -150,6 +150,9 @@ TRANSLATIONS = {
         # - - Bot logs
         "show_bot_errors": "📋 Show bot errors",
         "back_to_admin": "🔙 Back to admin panel",
+        "bot_errors_title": "📋 Bot errors",
+        "no_bot_errors": "✅ No errors found in the log.",
+        "back_to_diagnostics": "🔙 Back to system diagnostics",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -306,6 +309,9 @@ TRANSLATIONS = {
         # - - Bot logs
         "show_bot_errors": "📋 Pokaż błędy bota",
         "back_to_admin": "🔙 Powrót do panelu administratora",
+        "bot_errors_title": "📋 Błędy bota",
+        "no_bot_errors": "✅ Nie znaleziono błędów w logach.",
+        "back_to_diagnostics": "🔙 Powrót do diagnostyki systemu",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

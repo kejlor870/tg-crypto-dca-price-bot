@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 import sqlite3
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
 from models.transaction import Transaction, TransactionType
+
+logger = logging.getLogger(__name__)
 
 
 class TransactionRepository:
@@ -38,6 +41,7 @@ class TransactionRepository:
 
         except sqlite3.Error:
             self._connection.rollback()
+            logger.exception("Database error in TransactionRepository - Method to save new transaction in database")
             raise
 
     # Method returns list of transactions (Transaction class) without keys
@@ -110,6 +114,7 @@ class TransactionRepository:
 
         except sqlite3.Error:
             self._connection.rollback()
+            logger.exception("Database error in TransactionRepository - Method to delete transaction via its ID")
             raise
 
     # Method returns a list of unique user IDs from the transactions table without NULL values
@@ -139,4 +144,5 @@ class TransactionRepository:
             return cursor.rowcount
         except sqlite3.Error:
             self._connection.rollback()
+            logger.exception("Database error in TransactionRepository - Method to delete all transactions belong to user")
             raise

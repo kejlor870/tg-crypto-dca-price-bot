@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import sqlite3
 import time
@@ -7,7 +8,7 @@ from datetime import datetime, timezone
 from decimal import InvalidOperation, Decimal
 from html import escape
 from io import BytesIO
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram.error import BadRequest
@@ -1111,4 +1112,182 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         f"{translate(language, 'admin_example')}",  # "Select an administrative option."
         parse_mode="HTML",
         reply_markup=admin_keyboard(language),
+    )
+
+# Handler for image fetch and process
+async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    message = update.effective_message
+    user = update.effective_user
+
+    if message is None or user is None:
+        return
+
+    # Accept screenshots only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        await message.reply_text("Please send transaction screenshots in a private chat.")
+        return
+
+    if not message.photo:
+        await message.reply_text("Please send an image.")
+        return
+
+    await message.reply_text("Reading transaction data from the image...")
+    try:
+        # Download the largest available version of the photo
+        photo = message.photo[-1]
+        telegram_file = await context.bot.get_file(photo.file_id)
+        image_data = bytes(await telegram_file.download_as_bytearray())
+
+        ocr_service = context.application.bot_data["ocr_service"]
+        transaction_parser = context.application.bot_data["transaction_parser"]
+
+        # OCR is synchronous so run it in a worker thread
+        text = await asyncio.to_thread(
+            ocr_service.extract_text,
+            image_data,
+        )
+
+        if not text:
+            await message.reply_text(
+                "Couldn't read any text from the image.\n"
+                "Try sending a clearer screenshot."
+            )
+            return
+
+        result = transaction_parser.parse(text)
+
+    except (ValueError, FileNotFoundError) as exc:
+        logger.warning(
+            "Could not process transaction screenshot: %s",
+            exc,
+        )
+        await message.reply_text(
+            "I couldn't process this image.\n"
+            "Please try another screenshot."
+        )
+        return
+
+    except Exception:
+        logger.exception(
+            "Unexpected error while processing transaction screenshot"
+        )
+        await message.reply_text(
+            "An unexpected error occurred while reading the image."
+        )
+        return
+
+    # Get data from result object
+    transaction_type = result["transaction_type"]
+    symbol = result["symbol"]
+    quantity = result["quantity"]
+    unit_price = result["unit_price"]
+    total_cost = result["total_cost"]
+    warnings = result["warnings"]
+
+    # --- Data is not valid show message with recognized text
+    valid = (
+        transaction_type in ("BUY", "SELL")
+        and isinstance(symbol, str)
+        and bool(symbol)
+        and isinstance(quantity, Decimal)
+        and quantity > 0
+        and isinstance(unit_price, Decimal)
+        and unit_price > 0
+        and isinstance(total_cost, Decimal)
+        and total_cost > 0
+        and not warnings
+    )
+
+    if not valid:
+        lines = [
+            "Couldn't reliably identify all required transaction data.",
+            "",
+            f"Type: {transaction_type or 'not recognized'}",
+            f"Symbol: {escape(symbol) or 'not recognized'}",
+            f"Quantity: {quantity if quantity is not None else 'not recognized'}",
+            f"Unit price: {unit_price if unit_price is not None else 'not recognized'}",
+            f"Total cost: {total_cost if total_cost is not None else 'not recognized'}",
+        ]
+
+        if warnings:
+            lines.extend([
+                "",
+                "Warnings:"
+            ])
+            lines.extend(f"- {warning}" for warning in warnings)
+
+        lines.extend([
+            "",
+            "No transaction was saved. Please try a clearer screenshot or enter the transaction manually.",
+        ])
+
+        message_content = "\n".join(lines)
+
+        await message.reply_text(
+            message_content,
+            parse_mode="HTML",
+        )
+        return
+
+    # --- Data is valid
+    command = (
+        f"/{'buy' if transaction_type == 'BUY' else 'sell'} "
+        f"{escape(symbol)} {quantity} {unit_price}"
+    )
+
+    # Keep the transaction pending; nothing is saved to the database here
+    token = uuid4().hex[:8]
+    context.user_data["pending_screenshot_transaction"] = {
+        "token": token,
+        "transaction_type": transaction_type,
+        "symbol": symbol,
+        "quantity": quantity,
+        "unit_price": unit_price,
+        "total_cost": total_cost,
+    }
+
+    lines = [
+        "📋 Please check the recognized transaction:",
+        "",
+        f"Type: {transaction_type}",
+        f"Symbol: {escape(symbol)}",
+        f"Quantity: {quantity}",
+        f"Unit price: {unit_price}",
+        f"Total value: {total_cost}",
+        "",
+        "Proposed command:",
+        f"<code>{command}</code>",
+    ]
+
+    if warnings:
+        lines.extend([
+            "",
+            "Warnings:"
+        ])
+        lines.extend(f"- {warning}" for warning in warnings)
+
+    lines.extend([
+        "",
+        "Confirm to add this transaction, reject it, or copy the command above and edit it manually.",
+    ])
+
+    message_content = "\n".join(lines)
+
+    keyboard = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                "✅ Confirm",
+                callback_data=f"screenshot:accept:{token}",
+            ),
+            InlineKeyboardButton(
+                "❌ Reject",
+                callback_data=f"screenshot:reject:{token}",
+            ),
+        ],
+    ])
+
+    await message.reply_text(
+        message_content,
+        parse_mode="HTML",
+        reply_markup=keyboard,
     )

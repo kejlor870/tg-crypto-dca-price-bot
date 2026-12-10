@@ -6,12 +6,14 @@ from telegram.ext import Application, CallbackQueryHandler, CommandHandler, Mess
 
 from app.config import load_config
 from app.handlers import button_handler, start, buy_command, sell_command, handle_inline_command, portfolio_command, \
-    history_command, settings_command, admin_command
+    history_command, settings_command, admin_command, handle_screenshot
 from database.database import Database
 from database.transaction_repository import TransactionRepository
 from services.activity_chart_service import ActivityChartService
 from services.backup_service import BackupService
 from services.logging_service import LoggingService
+from services.ocr_service import OCRService
+from services.transaction_parser import TransactionParser
 from services.transaction_service import TransactionService
 
 logger = logging.getLogger(__name__)
@@ -64,6 +66,8 @@ def main() -> None:
         application.bot_data["database"] = db
         application.bot_data["activity_chart_service"] = (ActivityChartService())
         application.bot_data["backup_service"] = BackupService(config.database_path)
+        application.bot_data["ocr_service"] = OCRService()
+        application.bot_data["transaction_parser"] = TransactionParser()
 
         application.add_handler(CommandHandler("start", start))
         application.add_handler(CommandHandler("buy", buy_command))
@@ -72,6 +76,7 @@ def main() -> None:
         application.add_handler(CommandHandler("history", history_command))
         application.add_handler(CommandHandler("settings", settings_command))
         application.add_handler(CommandHandler("admin", admin_command))
+        application.add_handler(MessageHandler(filters.PHOTO, handle_screenshot))
         application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_inline_command))
         application.add_handler(CallbackQueryHandler(button_handler))
 

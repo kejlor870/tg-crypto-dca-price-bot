@@ -46,8 +46,8 @@ class OCRService:
 
         try:
             with Image.open(BytesIO(image_data)) as image:
-                # Standardize image to RGB
-                image = image.convert("RGB")
+                # Standardize image to grey scale
+                image = image.convert("L")
 
                 text = pytesseract.image_to_string(
                     image,

@@ -1256,7 +1256,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         f"Total value: {total_cost}",
         "",
         "Proposed command:",
-        f"<code>{command}</code>",
+        f"<pre>{command}  </pre>",
     ]
 
     if warnings:

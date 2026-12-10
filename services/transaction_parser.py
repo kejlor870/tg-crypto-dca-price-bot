@@ -55,37 +55,68 @@ class TransactionParser:
         normalized = text.replace("\u00a0", " ")
         normalized = normalized.replace("\u202f", " ")
 
-        # Quantity from explicit OKX labels
-        quantity_match = re.search(
-            r"(?:Kwota zlecenia|Wypełnione|Receiving|Amount)"
-            r"\s*[:：]?\s*"
-            r"(\d+(?:[.,]\d+)*)\s*"
-            r"([A-Z0-9]{2,12})?",
+        # Quantity from explicit labels
+        # Column search (for banner format: values follow the column headings)
+        banner_match = re.search(
+            r"Kwota zlecenia\s*\([A-Z0-9]+\)\s*"
+            r"Wypełnione\s*\([A-Z0-9]+\)\s*"
+            r"Cena wypełnienia\s*"
+            r"([\d.,]+)\s+([\d.,]+)\s+([\d ]+(?:[.,]\d+)?)",
             normalized,
             re.IGNORECASE,
         )
 
-        if not quantity_match:
-            # Fallback for notifications such as:
-            # "buy 0,00100331 BTC/USDC"
+        if banner_match:
+            quantity_text = banner_match.group(2).replace(",", ".")
+            try:
+                result["quantity"] = Decimal(quantity_text)
+            except InvalidOperation:
+                result["warnings"].append("Could not parse quantity.")
+
+        # Row search — use only if banner parsing did not find quantity
+        if result["quantity"] is None:
             quantity_match = re.search(
-                r"\b(?:buy|purchase|kup|kupno|zakup|sell|sold|sprzedaj|sprzedaż|sprzedano)"
-                r"\b[\s\S]{0,80}?"
-                r"(\d+[.,]\d+|\d+)",
+                r"(?:Kwota zlecenia|Wypełnione|Receiving|Amount)"
+                r"\s*[:：]?\s*"
+                r"(\d+(?:[.,]\d+)*)\s*"
+                r"([A-Z0-9]{2,12})?",
                 normalized,
                 re.IGNORECASE,
             )
 
-        if quantity_match:
-            try:
-                result["quantity"] = Decimal(
-                    quantity_match.group(1).replace(",", ".")
+            if not quantity_match:
+                # Fallback for notifications such as:
+                # "buy 0,00100331 BTC/USDC"
+                quantity_match = re.search(
+                    r"\b(?:buy|purchase|kup|kupno|zakup|sell|sold|"
+                    r"sprzedaj|sprzedaż|sprzedano)\b"
+                    r"[\s\S]{0,80}?"
+                    r"(\d+[.,]\d+|\d+)",
+                    normalized,
+                    re.IGNORECASE,
                 )
 
-            except InvalidOperation:
-                result["warnings"].append("Could not parse quantity.")
+            if quantity_match:
+                try:
+                    result["quantity"] = Decimal(
+                        quantity_match.group(1).replace(",", ".")
+                    )
+                except InvalidOperation:
+                    result["warnings"].append(
+                        "Could not parse quantity."
+                    )
 
-        # Prefer the executed price over the order's original price.
+        # Banner format: price is the third value after the column headings
+        if banner_match and result["unit_price"] is None:
+            try:
+                price_text = banner_match.group(3).replace(" ", "")
+                price_text = price_text.replace(",", ".")
+                result["unit_price"] = Decimal(price_text)
+
+            except InvalidOperation:
+                result["warnings"].append("Could not parse unit price.")
+
+        # Prefer the executed price over the order's original price
         price_match = re.search(
             r"(?:Cena wypełnienia|Cena zlec\.|Cena zlecenia|Quoted price|"
             r"Average filled price|Order price|at a price of|for)"

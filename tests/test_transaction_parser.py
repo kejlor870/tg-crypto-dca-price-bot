@@ -38,6 +38,15 @@ Twoje zlecenie na sprzedaż 0,00100331 BTC/USDC
 w cenie 48 220 zostało zrealizowane.
 """
 
+banner_sample_text_pl = """
+=== OCR RESULT ===
+BTC/USDC Wypełnione
+Zaaw.zl. Zakup 10.12, 13:51:03
+
+Kwota zlecenia (BTC) Wypełnione (BTC) Cena wypełnienia
+0,00100331 0,00100331 48 220
+"""
+
 alert_sample_text_en = """
 Order filled
 Your market order to buy 0.00100331 BTC for 48,220 USDC was filled.
@@ -69,6 +78,7 @@ samples = [
     ("TX details EN", tx_details_sample_text_en),
     ("Sell PL", sell_sample_text_pl),
     ("Sell EN", sell_sample_text_en),
+    ("Banner PL", banner_sample_text_pl)
 ]
 
 for name, text in samples:

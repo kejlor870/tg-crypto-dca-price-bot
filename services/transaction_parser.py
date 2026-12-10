@@ -1,0 +1,165 @@
+import re
+from decimal import Decimal, InvalidOperation
+
+
+class TransactionParser:
+
+    # Method to extract possible transaction data from OCR text
+    def parse(self, text: str) -> dict:
+        result = {
+            "transaction_type": None,
+            "symbol": None,
+            "quantity": None,
+            "unit_price": None,
+            "total_cost": None,
+            "warnings": [],
+        }
+
+        # Detect transaction type
+        if re.search(
+            r"\b(buy|purchase|kup|kupno|zakup)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            result["transaction_type"] = "BUY"
+        elif re.search(
+            r"\b(sell|sold|sprzedaj|sprzedaż|sprzedano)\b",
+            text,
+            re.IGNORECASE,
+        ):
+            result["transaction_type"] = "SELL"
+
+        # Detect symbol from a trading pair, e.g. BTC/USDC
+        pair_match = re.search(
+            r"\b([A-Z0-9]{2,12})\s*/\s*([A-Z0-9]{2,12})\b",
+            text,
+            re.IGNORECASE,
+        )
+
+        if pair_match:
+            result["symbol"] = pair_match.group(1).upper()
+
+        if result["symbol"] is None:
+            symbol_match = re.search(
+                r"\b\d+[.,]\d+\s+([A-Z0-9]{2,12})\b",
+                text,
+                re.IGNORECASE,
+            )
+
+            if symbol_match:
+                result["symbol"] = symbol_match.group(1).upper()
+
+        # Normalize decimal numbers:
+        # "0,00100331" -> "0.00100331"
+        # "48 220" -> "48220"
+        normalized = text.replace("\u00a0", " ")
+        normalized = normalized.replace("\u202f", " ")
+
+        # Quantity from explicit OKX labels
+        quantity_match = re.search(
+            r"(?:Kwota zlecenia|Wypełnione|Receiving|Amount)"
+            r"\s*[:：]?\s*"
+            r"(\d+(?:[.,]\d+)*)\s*"
+            r"([A-Z0-9]{2,12})?",
+            normalized,
+            re.IGNORECASE,
+        )
+
+        if not quantity_match:
+            # Fallback for notifications such as:
+            # "buy 0,00100331 BTC/USDC"
+            quantity_match = re.search(
+                r"\b(?:buy|purchase|kup|kupno|zakup|sell|sold|sprzedaj|sprzedaż|sprzedano)"
+                r"\b[\s\S]{0,80}?"
+                r"(\d+[.,]\d+|\d+)",
+                normalized,
+                re.IGNORECASE,
+            )
+
+        if quantity_match:
+            try:
+                result["quantity"] = Decimal(
+                    quantity_match.group(1).replace(",", ".")
+                )
+
+            except InvalidOperation:
+                result["warnings"].append("Could not parse quantity.")
+
+        # Prefer the executed price over the order's original price.
+        price_match = re.search(
+            r"(?:Cena wypełnienia|Cena zlec\.|Cena zlecenia|Quoted price|"
+            r"Average filled price|Order price|at a price of|for)"
+            r"\s*[:：]?\s*"
+            r"([\d ]+(?:[.,]\d+)?)\s*"
+            r"(USDC|USDT|USD|EUR|CAD|PLN)\b",
+            normalized,
+            re.IGNORECASE,
+        )
+
+        if price_match:
+            try:
+                price_text = price_match.group(1).replace(" ", "")
+
+                if "," in price_text and "." in price_text:
+                    # Format e.g. 48,220.50
+                    price_text = price_text.replace(",", "")
+                elif "," in price_text:
+                    # In this context 48,220 means 48220.
+                    price_text = price_text.replace(",", "")
+
+                result["unit_price"] = Decimal(price_text)
+
+            except InvalidOperation:
+                result["warnings"].append("Could not parse unit price.")
+
+        # Fallback for notifications containing a trading pair and price
+        # e.g. "BTC/USDC ... w cenie 48 220"
+        if result["unit_price"] is None:
+            price_match = re.search(
+                r"\bw cenie\s+([\d ]+(?:[.,]\d+)?)\b",
+                normalized,
+                re.IGNORECASE,
+            )
+
+            if price_match:
+                try:
+                    price_text = price_match.group(1).replace(" ", "")
+
+                    if "," in price_text and "." in price_text:
+                        # Format e.g. 48,220.50
+                        price_text = price_text.replace(",", "")
+                    elif "," in price_text:
+                        # In this context 48,220 means 48220.
+                        price_text = price_text.replace(",", "")
+
+                    result["unit_price"] = Decimal(price_text)
+
+                except InvalidOperation:
+                    result["warnings"].append("Could not parse unit price.")
+
+        # Calculate total cost when quantity and unit price are available
+        if result["quantity"] is not None and result["unit_price"] is not None:
+            if result["quantity"] > 0 and result["unit_price"] > 0:
+                result["total_cost"] = (
+                        result["quantity"] * result["unit_price"]
+                )
+            else:
+                result["warnings"].append("Quantity or unit price is not positive.")
+
+        # Validate required fields
+        if result["transaction_type"] is None:
+            result["warnings"].append("Transaction type not recognized.")
+
+        if result["symbol"] is None:
+            result["warnings"].append("Cryptocurrency symbol not recognized.")
+
+        if result["quantity"] is None or result["quantity"] <= 0:
+            result["warnings"].append("Quantity missing or invalid.")
+
+        if result["unit_price"] is None or result["unit_price"] <= 0:
+            result["warnings"].append("Unit price missing or invalid.")
+
+        if result["total_cost"] is None:
+            result["warnings"].append("Total cost could not be calculated.")
+
+        return result

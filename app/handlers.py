@@ -17,7 +17,7 @@ from telegram.ext import ContextTypes
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
     settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard, diagnostics_keyboard, \
-    errors_keyboard
+    errors_keyboard, screenshot_confirmation_keyboard
 from app.translations import translate
 from services.activity_chart_service import ActivityChartService
 from services.export_service import export_transactions_csv
@@ -1114,6 +1114,7 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         reply_markup=admin_keyboard(language),
     )
 
+
 # Handler for image fetch and process
 async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
@@ -1131,7 +1132,11 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await message.reply_text("Please send an image.")
         return
 
-    await message.reply_text("Reading transaction data from the image...")
+    # Translation purpose
+    db = context.application.bot_data["database"]
+    language = db.get_language(update.effective_user.id)
+
+    await message.reply_text("🧐⏳ Reading transaction data from the image...")
     try:
         # Download the largest available version of the photo
         photo = message.photo[-1]
@@ -1149,7 +1154,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
         if not text:
             await message.reply_text(
-                "Couldn't read any text from the image.\n"
+                "⚠️ Couldn't read any text from the image.\n"
                 "Try sending a clearer screenshot."
             )
             return
@@ -1162,7 +1167,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             exc,
         )
         await message.reply_text(
-            "I couldn't process this image.\n"
+            "❌ Couldn't process this image.\n"
             "Please try another screenshot."
         )
         return
@@ -1172,7 +1177,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             "Unexpected error while processing transaction screenshot"
         )
         await message.reply_text(
-            "An unexpected error occurred while reading the image."
+            "❌ An unexpected error occurred while reading the image."
         )
         return
 
@@ -1200,25 +1205,59 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     if not valid:
         lines = [
-            "Couldn't reliably identify all required transaction data.",
+            "<b><u>❌📋 Couldn't reliably identify all required transaction data.</u></b>",
             "",
-            f"Type: {transaction_type or 'not recognized'}",
-            f"Symbol: {escape(symbol) or 'not recognized'}",
-            f"Quantity: {quantity if quantity is not None else 'not recognized'}",
-            f"Unit price: {unit_price if unit_price is not None else 'not recognized'}",
-            f"Total cost: {total_cost if total_cost is not None else 'not recognized'}",
+            "🚨 Check:",
+            f"Type: <b>{transaction_type or '<u>not recognized</u>'}</b>",
+            f"Symbol: <b>{escape(symbol) or '<u>not recognized</u>'}</b>",
+            f"Quantity: <b>{quantity if quantity is not None else '<u>not recognized</u>'}</b>",
+            f"Unit price: <b>{unit_price if unit_price is not None else '<u>not recognized</u>'}</b>",
+            f"Total cost: <b>{total_cost if total_cost is not None else '<u>not recognized</u>'}</b>",
         ]
 
         if warnings:
             lines.extend([
                 "",
-                "Warnings:"
+                "<b>Warnings:</b>"
             ])
             lines.extend(f"- {warning}" for warning in warnings)
 
+        # Build a command template using all recognized values
+        # Transaction type
+        command_type = (
+            "buy" if transaction_type == "BUY"
+            else "sell" if transaction_type == "SELL"
+            else "buy"
+        )
+
+        # TX Symbol
+        command_symbol = (
+            symbol if isinstance(symbol, str) and symbol
+            else "<SYMBOL>"
+        )
+
+        # TX Quantity
+        command_quantity = (
+            str(quantity) if isinstance(quantity, Decimal) and quantity > 0
+            else "<QUANTITY>"
+        )
+
+        # TX unit price
+        command_price = (
+            str(unit_price) if isinstance(unit_price, Decimal) and unit_price > 0
+            else "<PRICE>"
+        )
+
+        command = (
+            f"{command_type} {command_symbol} {command_quantity} {command_price}"
+        )
+
         lines.extend([
             "",
-            "No transaction was saved. Please try a clearer screenshot or enter the transaction manually.",
+            "⚠️ No transaction was saved.",
+            "Please try a clearer screenshot or copy the command below, correct any missing values, and send it as a new message:",
+            f"<pre>/{escape(command)}  </pre>",
+            f"\n{'^' * len(command)}",
         ])
 
         message_content = "\n".join(lines)
@@ -1226,13 +1265,14 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await message.reply_text(
             message_content,
             parse_mode="HTML",
+            reply_markup=fill_command_keyboard(command, language)
         )
         return
 
     # --- Data is valid
     command = (
         f"/{'buy' if transaction_type == 'BUY' else 'sell'} "
-        f"{escape(symbol)} {quantity} {unit_price}"
+        f"{symbol} {quantity} {unit_price}"
     )
 
     # Keep the transaction pending; nothing is saved to the database here
@@ -1247,16 +1287,16 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     }
 
     lines = [
-        "📋 Please check the recognized transaction:",
+        "<b>📋 Please check the recognized transaction:</b>",
         "",
-        f"Type: {transaction_type}",
-        f"Symbol: {escape(symbol)}",
-        f"Quantity: {quantity}",
-        f"Unit price: {unit_price}",
-        f"Total value: {total_cost}",
+        f"Type: <b>{transaction_type}</b>",
+        f"Symbol: <b>{escape(symbol)}</b>",
+        f"Quantity: <b>{quantity}</b>",
+        f"Unit price: <b>{unit_price}</b>",
+        f"Total value: <b>{total_cost:.4f}</b>",
         "",
         "Proposed command:",
-        f"<pre>{command}  </pre>",
+        f"<pre>{escape(command)}  </pre>",
     ]
 
     if warnings:
@@ -1273,21 +1313,8 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     message_content = "\n".join(lines)
 
-    keyboard = InlineKeyboardMarkup([
-        [
-            InlineKeyboardButton(
-                "✅ Confirm",
-                callback_data=f"screenshot:accept:{token}",
-            ),
-            InlineKeyboardButton(
-                "❌ Reject",
-                callback_data=f"screenshot:reject:{token}",
-            ),
-        ],
-    ])
-
     await message.reply_text(
         message_content,
         parse_mode="HTML",
-        reply_markup=keyboard,
+        reply_markup=screenshot_confirmation_keyboard(token, language),
     )

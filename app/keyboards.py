@@ -341,3 +341,18 @@ def errors_keyboard(language: str, page: int, total_pages: int) -> InlineKeyboar
     ])
 
     return InlineKeyboardMarkup(keyboard)
+
+
+def screenshot_confirmation_keyboard(token: str, language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                "✅ Confirm",
+                callback_data=f"screenshot:accept:{token}",
+            ),
+            InlineKeyboardButton(
+                "❌ Reject",
+                callback_data=f"screenshot:reject:{token}",
+            ),
+        ],
+    ])

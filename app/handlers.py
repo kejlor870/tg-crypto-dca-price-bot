@@ -1260,7 +1260,9 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             image_data,
         )
 
-        if not text:
+        logger.info("OCR raw text: %r", text)
+
+        if not text or not text.strip():
             await message.reply_text(
                 "⚠️ Couldn't read any text from the image.\n"
                 "Try sending a clearer screenshot."
@@ -1268,6 +1270,22 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             return
 
         result = transaction_parser.parse(text)
+
+        # Check whether OCR recognized any useful transaction data
+        has_transaction_data = any((
+            result["transaction_type"] in ("BUY", "SELL"),
+            bool(result["symbol"]),
+            result["quantity"] is not None,
+            result["unit_price"] is not None,
+            result["total_cost"] is not None,
+        ))
+
+        if not has_transaction_data:
+            await message.reply_text(
+                "⚠️ Couldn't read transaction data from the image.\n"
+                "Try sending a clear screenshot of the transaction details."
+            )
+            return
 
     except (ValueError, FileNotFoundError) as exc:
         logger.warning(
@@ -1317,7 +1335,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             "",
             "🚨 Check:",
             f"Type: <b>{transaction_type or '<u>not recognized</u>'}</b>",
-            f"Symbol: <b>{escape(symbol) or '<u>not recognized</u>'}</b>",
+            f"Symbol: <b>{escape(symbol) if symbol else '<u>not recognized</u>'}</b>",
             f"Quantity: <b>{quantity if quantity is not None else '<u>not recognized</u>'}</b>",
             f"Unit price: <b>{unit_price if unit_price is not None else '<u>not recognized</u>'}</b>",
             f"Total cost: <b>{total_cost if total_cost is not None else '<u>not recognized</u>'}</b>",

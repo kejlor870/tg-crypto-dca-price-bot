@@ -466,6 +466,114 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         return
 
     # ----------------------------------------------------
+    # -------- SCREENSHOT TRANSACTION CONFIRMATION -------
+    # ----------------------------------------------------
+    if query.data and query.data.startswith("screenshot:"):
+        parts = query.data.split(":")
+        # screenshot:accept/reject:token
+
+        if len(parts) != 3 or parts[1] not in ("accept", "reject"):
+            await query.answer(
+                "Invalid confirmation.",
+                show_alert=True,
+            )
+            return
+
+        action = parts[1]   # Transaction type, BUY/SELL
+        token = parts[2]    # Token of image transaction (like ID)
+
+        pending = context.user_data.get("pending_screenshot_transaction")
+
+        # Reject expired or already processed buttons
+        if pending is None or pending.get("token") != token:
+            await query.answer(
+                "This confirmation has expired or was already used.",
+                show_alert=True,
+            )
+            return
+
+        # ---- REJECT TRANSACTION ----
+        if action == "reject":
+            context.user_data.pop(
+                "pending_screenshot_transaction",
+                None,
+            )
+
+            await query.answer()
+
+            if query.message:
+                message = "❌ Transaction rejected. Nothing was saved."
+
+                await query.edit_message_text(
+                    text=message,
+                    reply_markup=None
+                )
+
+            return
+
+        # ---- ACCEPT TRANSACTION ----
+        # Remove the pending item before saving to prevent
+        #   the same confirmation from being processed twice
+        context.user_data.pop(
+            "pending_screenshot_transaction",
+            None,
+        )
+
+        service = context.application.bot_data["transaction_service"]
+
+        try:
+            # -- BUY --
+            if pending["transaction_type"] == "BUY":
+                service.add_buy(
+                    user_id,
+                    pending["symbol"],
+                    pending["quantity"],
+                    pending["unit_price"],
+                )
+
+            # -- SELL --
+            elif pending["transaction_type"] == "SELL":
+                service.add_sell(
+                    user_id,
+                    pending["symbol"],
+                    pending["quantity"],
+                    pending["unit_price"],
+                )
+
+            # -- INCORRECT TYPE --
+            else:
+                raise ValueError("Invalid transaction type.")
+
+        except (ValueError, sqlite3.Error) as exc:
+            logger.exception(
+                "Could not save screenshot transaction for user %s",
+                user_id,
+            )
+
+            # Restore pending data so the user can retry
+            #   or reject the transaction
+            context.user_data["pending_screenshot_transaction"] = pending
+
+            await query.answer(
+                "Could not save the transaction.",
+                show_alert=True,
+            )
+
+            return
+
+        await query.answer()
+
+        if query.message:
+            message = "✅ Transaction saved successfully."
+
+            await query.edit_message_text(
+                text=message,
+                reply_markup=None,
+            )
+
+        return
+
+    # ----------------------------------------------------
     # --------------- NORMAL BTNs HANDLING ---------------
     # ----------------------------------------------------
 

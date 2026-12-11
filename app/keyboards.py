@@ -343,6 +343,7 @@ def errors_keyboard(language: str, page: int, total_pages: int) -> InlineKeyboar
     return InlineKeyboardMarkup(keyboard)
 
 
+# ---- OCR ----
 def screenshot_confirmation_keyboard(token: str, language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
         [

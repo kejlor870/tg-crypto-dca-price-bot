@@ -254,7 +254,7 @@ def get_transaction_saved_message(transaction: Transaction, portfolio: Portfolio
         f"• {translate(language, 'type_label')} {icon} {transaction.transaction_type.value}",
         f"• {action}: {translate(language, 'tx_quantity_for', tx_quantity=transaction_quantity, symbol_esc=symbol_esc)}"
         f" {transaction.price} USDC",
-        f"• {translate(language, 'total_label')} {transaction.value} USDC",
+        f"• {translate(language, 'total_label')} {transaction.value:,} USDC",
         "",
         f"{translate(language, 'actual_portfolio', symbol_esc=symbol_esc)}",
         f"• {translate(language, 'quantity_label')} {portfolio.quantity} {symbol_esc}",

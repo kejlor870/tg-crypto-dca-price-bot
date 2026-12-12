@@ -510,7 +510,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
         if len(parts) != 3 or parts[1] not in ("accept", "reject"):
             await query.answer(
-                "Invalid confirmation.",
+                translate(language, 'invalid_confirm_label'),
                 show_alert=True,
             )
             return
@@ -523,7 +523,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         # Reject expired or already processed buttons
         if pending is None or pending.get("token") != token:
             await query.answer(
-                "This confirmation has expired or was already used.",
+                translate(language, 'confirm_expired_warning'),
                 show_alert=True,
             )
             return
@@ -538,11 +538,12 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             await query.answer()
 
             if query.message:
-                message = "❌ Transaction rejected. Nothing was saved."
+                message = translate(language, 'transaction_rejected')
 
                 await query.edit_message_text(
                     text=message,
-                    reply_markup=None
+                    parse_mode="HTML",
+                    reply_markup=main_menu_keyboard(language)
                 )
 
             return
@@ -593,7 +594,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             context.user_data["pending_screenshot_transaction"] = pending
 
             await query.answer(
-                "Could not save the transaction.",
+                translate(language, 'transaction_not_save'),
                 show_alert=True,
             )
 
@@ -611,7 +612,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             await query.edit_message_text(
                 text=message,
                 parse_mode="HTML",
-                reply_markup=None,
+                reply_markup=main_menu_keyboard(language),
             )
 
         return
@@ -1284,7 +1285,9 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     db = context.application.bot_data["database"]
     language = db.get_language(update.effective_user.id)
 
-    await message.reply_text("🧐⏳ Reading transaction data from the image...")
+    await message.reply_text(
+        translate(language, 'ocr_working_label')
+    )
     try:
         # Download the largest available version of the photo
         photo = message.photo[-1]
@@ -1304,12 +1307,11 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
         if not text or not text.strip():
             await message.reply_text(
-                "⚠️ Couldn't read any text from the image.\n"
-                "Try sending a clearer screenshot."
+                translate(language, 'empty_text_warning')
             )
             return
 
-        result = transaction_parser.parse(text)
+        result = transaction_parser.parse(text, language=language)
 
         # Check whether OCR recognized any useful transaction data
         has_transaction_data = any((
@@ -1322,8 +1324,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
         if not has_transaction_data:
             await message.reply_text(
-                "⚠️ Couldn't read transaction data from the image.\n"
-                "Try sending a clear screenshot of the transaction details."
+                translate(language, 'empty_tx_data_warning')
             )
             return
 
@@ -1333,8 +1334,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             exc,
         )
         await message.reply_text(
-            "❌ Couldn't process this image.\n"
-            "Please try another screenshot."
+            translate(language, 'process_img_warning')
         )
         return
 
@@ -1343,7 +1343,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             "Unexpected error while processing transaction screenshot"
         )
         await message.reply_text(
-            "❌ An unexpected error occurred while reading the image."
+            translate(language, 'reading_img_error')
         )
         return
 
@@ -1371,20 +1371,20 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     if not valid:
         lines = [
-            "<b><u>❌📋 Couldn't reliably identify all required transaction data.</u></b>",
+            f"{translate(language, 'reliably_identity_title')}",
             "",
-            "🚨 Check:",
-            f"Type: <b>{transaction_type or '<u>not recognized</u>'}</b>",
-            f"Symbol: <b>{escape(symbol) if symbol else '<u>not recognized</u>'}</b>",
-            f"Quantity: <b>{quantity if quantity is not None else '<u>not recognized</u>'}</b>",
-            f"Unit price: <b>{unit_price if unit_price is not None else '<u>not recognized</u>'}</b>",
-            f"Total cost: <b>{total_cost if total_cost is not None else '<u>not recognized</u>'}</b>",
+            f"{translate(language, 'check_label')}",
+            f"{translate(language, 'tx_type_label')} <b>{transaction_type or translate(language, 'tx_not_recognized_label')}</b>",
+            f"Symbol: <b>{escape(symbol) if symbol else translate(language, 'tx_not_recognized_label')}</b>",
+            f"{translate(language, 'quantity_label')} <b>{quantity if quantity is not None else translate(language, 'tx_not_recognized_label')}</b>",
+            f"{translate(language, 'tx_unit_price_label')} <b>{unit_price if unit_price is not None else translate(language, 'tx_not_recognized_label')}</b>",
+            f"{translate(language, 'value_label')} <b>{total_cost if total_cost is not None else translate(language, 'tx_not_recognized_label')}</b>",
         ]
 
         if warnings:
             lines.extend([
                 "",
-                "<b>Warnings:</b>"
+                translate(language, 'warnings_label')
             ])
             lines.extend(f"- {warning}" for warning in warnings)
 
@@ -1405,13 +1405,13 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         # TX Quantity
         command_quantity = (
             str(quantity) if isinstance(quantity, Decimal) and quantity > 0
-            else "<QUANTITY>"
+            else f"<{translate(language, 'quantity_placeholder')}>"
         )
 
         # TX unit price
         command_price = (
             str(unit_price) if isinstance(unit_price, Decimal) and unit_price > 0
-            else "<PRICE>"
+            else f"<{translate(language, 'price_placeholder')}>"
         )
 
         command = (
@@ -1420,8 +1420,8 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
         lines.extend([
             "",
-            "⚠️ No transaction was saved.",
-            "Please try a clearer screenshot or copy the command below, correct any missing values, and send it as a new message:",
+            translate(language, 'tx_not_saved_warning'),
+            translate(language, 'ocr_retry_hint_info'),
             f"<pre>/{escape(command)}  </pre>",
             f"\n{'^' * len(command)}",
         ])
@@ -1453,28 +1453,28 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     }
 
     lines = [
-        "<b>📋 Please check the recognized transaction:</b>",
+        f"{translate(language, 'valid_identity_title')}",
         "",
-        f"Type: <b>{transaction_type}</b>",
+        f"{translate(language, 'tx_type_label')} <b>{transaction_type}</b>",
         f"Symbol: <b>{escape(symbol)}</b>",
-        f"Quantity: <b>{quantity}</b>",
-        f"Unit price: <b>{unit_price}</b>",
-        f"Total value: <b>{total_cost:.4f}</b>",
+        f"{translate(language, 'quantity_label')} <b>{quantity}</b>",
+        f"{translate(language, 'tx_unit_price_label')} <b>{unit_price}</b>",
+        f"{translate(language, 'value_label')} <b>{total_cost:.4f}</b>",
         "",
-        "Proposed command:",
+        f"{translate(language, 'proposed_command_label')}",
         f"<pre>{escape(command)}  </pre>",
     ]
 
     if warnings:
         lines.extend([
             "",
-            "Warnings:"
+            f"{translate(language, 'warnings_label')}"
         ])
         lines.extend(f"- {warning}" for warning in warnings)
 
     lines.extend([
         "",
-        "Confirm to add this transaction, reject it, or copy the command above and edit it manually.",
+        f"{translate(language, 'ocr_confirm_label')}",
     ])
 
     message_content = "\n".join(lines)

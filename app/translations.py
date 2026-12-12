@@ -26,6 +26,9 @@ TRANSLATIONS = {
         "activity": "📈 User activity chart",
         "backup_db": "🗄️ Download database backup",
         "diagnostics": "🩺 System diagnostics",
+        # OCR - transaction
+        "confirm": "✅ Confirm",
+        "reject": "❌ Reject",
 
         # ------ Messages ------
         # "access_denied": "Access denied.",
@@ -156,6 +159,43 @@ TRANSLATIONS = {
         "page_label": "Page: {page}/{total_pages}",
         "back_to_diagnostics": "🔙 Back to system diagnostics",
 
+        # OCR / Screenshot transaction confirmation
+        "invalid_confirm_label": "Invalid confirmation.",
+        "confirm_expired_warning": "This confirmation has expired or was already used.",
+        "transaction_rejected": "❌ Transaction rejected.\nNothing was saved.",
+        "transaction_not_save": "Could not save the transaction.",
+        # - handle_screenshot
+        "ocr_working_label": "🧐⏳ Reading transaction data from the image...",
+        "empty_text_warning": "⚠️ Couldn't read any text from the image.\nTry sending a clearer screenshot.",
+        "empty_tx_data_warning": "⚠️ Couldn't read transaction data from the image.\nTry sending a clear screenshot of the transaction details.",
+        "process_img_warning": "❌ Couldn't process this image.\nPlease try another screenshot.",
+        "reading_img_error": "❌ An unexpected error occurred while reading the image.",
+        # - - Couldn't reliably identify
+        "reliably_identity_title": "<b><u>❌📋 Couldn't reliably identify all required transaction data.</u></b>",
+        "check_label": "🚨 Check:",
+        "tx_type_label": "Type:",
+        "tx_unit_price_label": "Unit price:",
+        "tx_not_recognized_label": "<u>not recognized</u>",
+        "warnings_label": "<b>Warnings:</b>",
+        "quantity_placeholder": "QUANTITY",
+        "price_placeholder": "PRICE",
+        "tx_not_saved_warning": "⚠️ No transaction was saved.",
+        "ocr_retry_hint_info": "Please try a clearer screenshot or copy the command below, correct any missing values, and send it as a new message:",
+        # - - Data valid
+        "valid_identity_title": "<b>📋 Please check the recognized transaction:</b>",
+        "total_value_label": "Total value:",
+        "proposed_command_label": "Proposed command:",
+        "ocr_confirm_label": "Confirm to add this transaction, reject it, or copy the command above and edit it manually.",
+        # - - OCR parser errors
+        "quantity_ocr_parser_warning": "Could not parse quantity.",
+        "unit_price_ocr_parser_warning": "Could not parse unit price.",
+        "not_positive_ocr_parser_warning": "Quantity or unit price is not positive.",
+        "tx_type_ocr_parser_warning": "Transaction type not recognized.",
+        "symbol_ocr_parser_warning": "Cryptocurrency symbol not recognized.",
+        "invalid_quant_ocr_parser_warning": "Quantity missing or invalid.",
+        "invalid_u_price_ocr_parser_warning": "Unit price missing or invalid.",
+        "total_cost_ocr_parser_warning": "Total cost could not be calculated.",
+
         # ------ Others ------
         "unknown_option": "Unknown option.",
         "backup_export": "📦 Transaction history export",
@@ -187,6 +227,9 @@ TRANSLATIONS = {
         "activity": "📈 Wykres aktywności użytkowników",
         "backup_db": "🗄️ Pobierz kopię bazy danych",
         "diagnostics": "🩺 Diagnostyka systemu",
+        # OCR - transaction
+        "confirm": "✅ Potwierdź",
+        "reject": "❌ Odrzuć",
 
         # ------ Messages ------
         # "access_denied": "Brak dostępu.",
@@ -316,6 +359,42 @@ TRANSLATIONS = {
         "log_truncated": "<i>Log skrócony.</i>",
         "page_label": "Strona: {page}/{total_pages}",
         "back_to_diagnostics": "🔙 Powrót do diagnostyki systemu",
+
+        # OCR / Screenshot transaction confirmation
+        "invalid_confirm_label": "Nieprawidłowe potwierdzenie.",
+        "confirm_expired_warning": "To potwierdzenie wygasło lub zostało już wykonane.",
+        "transaction_rejected": "❌ Transakcja odrzucona.\nNic nie zostało zapisane.",
+        "transaction_not_save": "Nie udało się zapisać transakcji.",
+        # - handle_screenshot
+        "ocr_working_label": "🧐⏳ Odczytywanie danych transakcji z obrazu...",
+        "empty_text_warning": "⚠️ Nie udało się odczytać tekstu.\nSpróbuj przesłać wyraźniejszy zrzut ekranu.",
+        "empty_tx_data_warning": "⚠️ Nie udało się odczytać danych transakcji z obrazu.\nSpróbuj przesłać wyraźny zrzut ekranu ze szczegółami transakcji.",
+        "process_img_warning": "❌ Nie udało się przetworzyć obrazu.\nSpróbuj z innym zrzutem ekranu.",
+        "reading_img_error": "❌ Podczas odczytywania obrazu wystąpił nieoczekiwany błąd.",
+        # - - Couldn't reliably identify
+        "reliably_identity_title": "<b><u>❌📋 Nie udało się zgodnie zidentyfikować wszystkich wymaganych danych transakcji.</u></b>",
+        "check_label": "🚨 Sprawdź:",
+        "tx_type_label": "Typ:",
+        "tx_unit_price_label": "Cena:",
+        "tx_not_recognized_label": "<u>nierozpoznany</u>",
+        "warnings_label": "<b>Ostrzeżenia:</b>",
+        "quantity_placeholder": "ILOŚĆ",
+        "price_placeholder": "CENA",
+        "tx_not_saved_warning": "⚠️ Żadna transakcja nie została zapisana.",
+        "ocr_retry_hint_info": "Spróbuj przesłać wyraźniejszy zrzut ekranu lub skopiuj poniższe polecenie, uzupełnij brakujące wartości i wyślij jako nowa wiadomość:",
+        # - - Data valid
+        "valid_identity_title": "<b>📋 Sprawdź rozpoznaną transakcje:</b>",
+        "proposed_command_label": "Proponowana komenda:",
+        "ocr_confirm_label": "Potwierdź dodanie transakcji, odrzuć ją lub skopiuj powyższe polecenie i edytuj je ręcznie.",
+        # - - OCR parser errors
+        "quantity_ocr_parser_warning": "Nie udało się przetworzyć ilości.",
+        "unit_price_ocr_parser_warning": "Nie udało się przetworzyć ceny.",
+        "not_positive_ocr_parser_warning": "Ilość lub cena nie jest wartością dodatnią.",
+        "tx_type_ocr_parser_warning": "Nie rozpoznano typu transakcji.",
+        "symbol_ocr_parser_warning": "Nie rozpoznano symbolu kryptowaluty.",
+        "invalid_quant_ocr_parser_warning": "Brak lub podano nieprawidłową ilość.",
+        "invalid_u_price_ocr_parser_warning": "Brak lub podano nieprawidłową cenę.",
+        "total_cost_ocr_parser_warning": "Nie udało się obliczyć wartości.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

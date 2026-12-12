@@ -1,11 +1,13 @@
 import re
 from decimal import Decimal, InvalidOperation
 
+from app.translations import translate
+
 
 class TransactionParser:
 
     # Method to extract possible transaction data from OCR text
-    def parse(self, text: str) -> dict:
+    def parse(self, text: str, language: str = "en") -> dict:
         result = {
             "transaction_type": None,
             "symbol": None,
@@ -71,7 +73,9 @@ class TransactionParser:
             try:
                 result["quantity"] = Decimal(quantity_text)
             except InvalidOperation:
-                result["warnings"].append("Could not parse quantity.")
+                result["warnings"].append(
+                    translate(language, 'quantity_ocr_parser_warning')
+                )
 
         # Row search — use only if banner parsing did not find quantity
         if result["quantity"] is None:
@@ -103,7 +107,7 @@ class TransactionParser:
                     )
                 except InvalidOperation:
                     result["warnings"].append(
-                        "Could not parse quantity."
+                        translate(language, 'quantity_ocr_parser_warning')
                     )
 
         # Banner format: price is the third value after the column headings
@@ -114,7 +118,9 @@ class TransactionParser:
                 result["unit_price"] = Decimal(price_text)
 
             except InvalidOperation:
-                result["warnings"].append("Could not parse unit price.")
+                result["warnings"].append(
+                    translate(language, 'unit_price_ocr_parser_warning')
+                )
 
         # Prefer the executed price over the order's original price
         price_match = re.search(
@@ -141,7 +147,9 @@ class TransactionParser:
                 result["unit_price"] = Decimal(price_text)
 
             except InvalidOperation:
-                result["warnings"].append("Could not parse unit price.")
+                result["warnings"].append(
+                    translate(language, 'unit_price_ocr_parser_warning')
+                )
 
         # Fallback for notifications containing a trading pair and price
         # e.g. "BTC/USDC ... w cenie 48 220"
@@ -166,7 +174,9 @@ class TransactionParser:
                     result["unit_price"] = Decimal(price_text)
 
                 except InvalidOperation:
-                    result["warnings"].append("Could not parse unit price.")
+                    result["warnings"].append(
+                        translate(language, 'unit_price_ocr_parser_warning')
+                    )
 
         # Calculate total cost when quantity and unit price are available
         if result["quantity"] is not None and result["unit_price"] is not None:
@@ -175,22 +185,34 @@ class TransactionParser:
                         result["quantity"] * result["unit_price"]
                 )
             else:
-                result["warnings"].append("Quantity or unit price is not positive.")
+                result["warnings"].append(
+                    translate(language, 'not_positive_ocr_parser_warning')
+                )
 
         # Validate required fields
         if result["transaction_type"] is None:
-            result["warnings"].append("Transaction type not recognized.")
+            result["warnings"].append(
+                translate(language, 'tx_type_ocr_parser_warning')
+            )
 
         if result["symbol"] is None:
-            result["warnings"].append("Cryptocurrency symbol not recognized.")
+            result["warnings"].append(
+                translate(language, 'symbol_ocr_parser_warning')
+            )
 
         if result["quantity"] is None or result["quantity"] <= 0:
-            result["warnings"].append("Quantity missing or invalid.")
+            result["warnings"].append(
+                translate(language, 'invalid_quant_ocr_parser_warning')
+            )
 
         if result["unit_price"] is None or result["unit_price"] <= 0:
-            result["warnings"].append("Unit price missing or invalid.")
+            result["warnings"].append(
+                translate(language, 'invalid_u_price_ocr_parser_warning')
+            )
 
         if result["total_cost"] is None:
-            result["warnings"].append("Total cost could not be calculated.")
+            result["warnings"].append(
+                translate(language, 'total_cost_ocr_parser_warning')
+            )
 
         return result

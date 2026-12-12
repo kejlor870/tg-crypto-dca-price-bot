@@ -348,11 +348,11 @@ def screenshot_confirmation_keyboard(token: str, language: str = "en") -> Inline
     return InlineKeyboardMarkup([
         [
             InlineKeyboardButton(
-                "✅ Confirm",
+                translate(language, "confirm"),
                 callback_data=f"screenshot:accept:{token}",
             ),
             InlineKeyboardButton(
-                "❌ Reject",
+                translate(language, "reject"),
                 callback_data=f"screenshot:reject:{token}",
             ),
         ],

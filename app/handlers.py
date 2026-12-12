@@ -19,6 +19,8 @@ from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_men
     settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard, diagnostics_keyboard, \
     errors_keyboard, screenshot_confirmation_keyboard
 from app.translations import translate
+from models.portfolio import Portfolio
+from models.transaction import Transaction
 from services.activity_chart_service import ActivityChartService
 from services.export_service import export_transactions_csv
 from services.logging_service import LoggingService
@@ -229,6 +231,40 @@ def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, user_id:
         f"{translate(language, 'value_label')} <code>{transaction.value:,.2f} USDC</code>\n\n"
         f"{translate(language, 'delete_irreversible')}"
     )
+
+
+# Show transaction saved message with details
+def get_transaction_saved_message(transaction: Transaction, portfolio: Portfolio, language: str = "en") -> str:
+    if transaction is None:
+        logger.exception("transaction cannot be None provided to get_transaction_saved_message()")
+        raise ValueError("transaction cannot be None")
+
+    action = (
+        translate(language, 'action_bought')
+        if transaction.transaction_type.value == 'BUY'
+        else translate(language, 'action_sold')
+    )
+    symbol_esc = escape(transaction.symbol)
+    transaction_type = transaction.transaction_type.value
+    transaction_quantity = str(transaction.quantity)
+    icon = "🟢" if transaction_type == "BUY" else "🔴"
+
+    lines = [
+        f"{translate(language, 'transaction_saved', transaction_type=transaction_type, symbol_esc=symbol_esc)}\n",
+        f"• {translate(language, 'type_label')} {icon} {transaction.transaction_type.value}",
+        f"• {action}: {translate(language, 'tx_quantity_for', tx_quantity=transaction_quantity, symbol_esc=symbol_esc)}"
+        f" {transaction.price} USDC",
+        f"• {translate(language, 'total_label')} {transaction.value} USDC",
+        "",
+        f"{translate(language, 'actual_portfolio', symbol_esc=symbol_esc)}",
+        f"• {translate(language, 'quantity_label')} {portfolio.quantity} {symbol_esc}",
+        f"• {translate(language, 'average_buy_price')} {portfolio.average_buy_price:,.4f} USDC",
+        f"• {translate(language, 'total_cost')} {portfolio.total_cost:,.2f} USDC",
+    ]
+
+    message = "\n".join(lines)
+
+    return message
 
 
 # -----------------------------------------------------------------
@@ -524,7 +560,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         try:
             # -- BUY --
             if pending["transaction_type"] == "BUY":
-                service.add_buy(
+                transaction = service.add_buy(
                     user_id,
                     pending["symbol"],
                     pending["quantity"],
@@ -533,7 +569,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
             # -- SELL --
             elif pending["transaction_type"] == "SELL":
-                service.add_sell(
+                transaction = service.add_sell(
                     user_id,
                     pending["symbol"],
                     pending["quantity"],
@@ -543,6 +579,8 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             # -- INCORRECT TYPE --
             else:
                 raise ValueError("Invalid transaction type.")
+
+            portfolio = service.get_portfolio(user_id, transaction.symbol)
 
         except (ValueError, sqlite3.Error) as exc:
             logger.exception(
@@ -561,13 +599,18 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
             return
 
+        message = get_transaction_saved_message(
+            transaction=transaction,
+            portfolio=portfolio,
+            language=language,
+        )
+
         await query.answer()
 
         if query.message:
-            message = "✅ Transaction saved successfully."
-
             await query.edit_message_text(
                 text=message,
+                parse_mode="HTML",
                 reply_markup=None,
             )
 
@@ -1045,22 +1088,19 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
 
     portfolio = service.get_portfolio(user_id, symbol)
 
-    action = translate(language, 'action_bought') if transaction.transaction_type.value == 'BUY' else translate(language, 'action_sold')
-    symbol_esc = escape(transaction.symbol)
-    transaction_type = transaction.transaction_type.value
-    transaction_quantity = transaction.quantity
+    message = get_transaction_saved_message(
+        transaction=transaction,
+        portfolio=portfolio,
+        language=language,
+    )
+
+    # action = translate(language, 'action_bought') if transaction.transaction_type.value == 'BUY' else translate(language, 'action_sold')
+    # symbol_esc = escape(transaction.symbol)
+    # transaction_type = transaction.transaction_type.value
+    # transaction_quantity = transaction.quantity
 
     await update.message.reply_text(
-        f"{translate(language, 'transaction_saved', transaction_type=transaction_type, symbol_esc=symbol_esc)}\n"
-        f"• {translate(language, 'type_label')} {'🟢' if transaction.transaction_type.value == 'BUY' else '🔴'} {transaction.transaction_type.value}\n"
-        f"• {action}: {translate(language, 'tx_quantity_for', tx_quantity=transaction_quantity, symbol_esc=symbol_esc)}"
-        f" {transaction.price} USDC\n"
-        f"• {translate(language, 'total_label')} {transaction.value} USDC"
-        "\n\n"
-        f"{translate(language, 'actual_portfolio', symbol_esc=symbol_esc)}\n"
-        f"• {translate(language, 'quantity_label')} {portfolio.quantity} {symbol_esc}\n"
-        f"• {translate(language, 'average_buy_price')} {portfolio.average_buy_price:,.4f} USDC\n"
-        f"• {translate(language, 'total_cost')} {portfolio.total_cost:,.2f} USDC\n",
+        message,
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(language)
     )

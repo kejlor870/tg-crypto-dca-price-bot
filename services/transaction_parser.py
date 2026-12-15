@@ -103,6 +103,56 @@ class TransactionParser:
             banner_match.groups() if banner_match else None,
         )
 
+        # Fallback for banners where OCR splits column labels and values
+        # across multiple lines, e.g. STRK:
+        # Kwota zlecenia Wypełnione (STRK) Cena wypełnienia
+        # (STRK) 18,7951 0,04039
+        # 18,7951
+        if banner_match is None:
+            header_match = re.search(
+                r"Kwota\s+zlecenia[\s\S]{0,100}?"
+                r"Cena\s+wype[łt]nienia",
+                normalized,
+                re.IGNORECASE,
+        )
+
+            if header_match:
+                # Only inspect the text after the banner headings.
+                banner_text = normalized[header_match.start():]
+
+                values = re.findall(
+                    r"(?<![\w])\d+(?:[.,]\d+)*(?![\w])",
+                    banner_text,
+                )
+
+                # Expected OCR order in this layout:
+                # quantity, executed price, repeated quantity.
+                if len(values) == 3:
+                    try:
+                        first_value = parse_ocr_number(values[0])
+                        price_value = parse_ocr_number(values[1])
+                        last_value = parse_ocr_number(values[2])
+
+                        if (
+                            first_value > 0
+                            and price_value > 0
+                            and first_value == last_value
+                        ):
+                            result["quantity"] = first_value
+                            result["unit_price"] = price_value
+
+                            logger.info(
+                                "Alternative banner parsed: quantity=%s, price=%s",
+                                result["quantity"],
+                                result["unit_price"],
+                            )
+
+                    except InvalidOperation:
+                        logger.warning(
+                            "Could not parse alternative banner values: %r",
+                            values,
+                        )
+
         if banner_match:
             quantity_text = banner_match.group(2)
             try:

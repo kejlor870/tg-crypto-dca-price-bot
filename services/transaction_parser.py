@@ -6,14 +6,46 @@ from app.translations import translate
 
 logger = logging.getLogger(__name__)
 
+# Add new languages without duplicating the parsing logic
+PARSER_PATTERNS = {
+    "pl": {
+        "buy": r"\b(?:kup|kupno|zakup)\b",
+        "sell": r"\b(?:sprzedaj|sprzedaż|sprzedano)\b",
+        "filled_status": r"\bwype[łt]nione\b",
+        "order_amount": r"kwota\s+zlecenia",
+        "filled_amount": r"wype[łt]nione",
+        "fill_price": r"cena\s+wype[łt]nienia",
+        "order_price": r"cena\s+zlecenia|cena\s+zlec\.",
+        "executed_price": (
+            r"cena\s+wype[łt]nienia|w\s+cenie"
+        ),
+    },
+    "en": {
+        "buy": r"\b(?:buy|purchase)\b",
+        "sell": r"\b(?:sell|sold)\b",
+        "filled_status": r"\bfilled\b",
+        "order_amount": r"order\s+amount",
+        "filled_amount": r"filled",
+        "fill_price": r"fill\s+price",
+        "order_price": r"order\s+price",
+        "executed_price": (
+            r"fill\s+price|average\s+filled\s+price|quoted\s+price"
+            r"|at\s+a\s+price\s+of"
+        ),
+    },
+}
 
+SUPPORTED_CURRENCIES = r"(?:USDC|USDT|USD|EUR|CAD|PLN)"
+
+
+# Parse OCR numbers with decimal or thousands separators.
 def parse_ocr_number(value: str) -> Decimal:
     value = value.replace("\u00a0", " ")
     value = value.replace("\u202f", " ")
     value = value.replace(" ", "").strip()
 
     if "," in value and "." in value:
-        # The last separator is the decimal separator.
+        # The last separator is assumed to be the decimal separator
         if value.rfind(",") > value.rfind("."):
             value = value.replace(".", "")
             value = value.replace(",", ".")
@@ -23,9 +55,10 @@ def parse_ocr_number(value: str) -> Decimal:
     elif "," in value:
         integer_part, fractional_part = value.rsplit(",", 1)
 
-        # A leading zero indicates a decimal quantity, e.g. 0,00100331.
-        # Three trailing digits after a nonzero integer are treated
-        # as a thousands separator, e.g. 48,220.
+        # Examples:
+        # 0,00100331 -> 0.00100331
+        # 18,7951    -> 18.7951
+        # 48,220     -> 48220
         if integer_part == "0" or len(fractional_part) != 3:
             value = integer_part + "." + fractional_part
         else:
@@ -35,8 +68,6 @@ def parse_ocr_number(value: str) -> Decimal:
 
 
 class TransactionParser:
-
-    # Method to extract possible transaction data from OCR text
     def parse(self, text: str, language: str = "en") -> dict:
         result = {
             "transaction_type": None,
@@ -47,24 +78,43 @@ class TransactionParser:
             "warnings": [],
         }
 
-        # Detect transaction type
-        if re.search(
-            r"\b(buy|purchase|kup|kupno|zakup)\b",
-            text,
-            re.IGNORECASE,
-        ):
-            result["transaction_type"] = "BUY"
-        elif re.search(
-            r"\b(sell|sold|sprzedaj|sprzedaż|sprzedano)\b",
-            text,
-            re.IGNORECASE,
-        ):
-            result["transaction_type"] = "SELL"
+        if not isinstance(text, str) or not text.strip():
+            result["warnings"].append(
+                translate(language, "tx_type_ocr_parser_warning")
+            )
+            result["warnings"].append(
+                translate(language, "symbol_ocr_parser_warning")
+            )
+            result["warnings"].append(
+                translate(language, "invalid_quant_ocr_parser_warning")
+            )
+            result["warnings"].append(
+                translate(language, "invalid_u_price_ocr_parser_warning")
+            )
+            result["warnings"].append(
+                translate(language, "total_cost_ocr_parser_warning")
+            )
+            return result
 
-        # Detect symbol from a trading pair, e.g. BTC/USDC
+        normalized = (
+            text.replace("\u00a0", " ")
+            .replace("\u202f", " ")
+        )
+
+        # Detect transaction type using all configured languages.
+        for patterns in PARSER_PATTERNS.values():
+            if re.search(patterns["buy"], normalized, re.IGNORECASE):
+                result["transaction_type"] = "BUY"
+                break
+
+            if re.search(patterns["sell"], normalized, re.IGNORECASE):
+                result["transaction_type"] = "SELL"
+                break
+
+        # Detect the base asset from a pair such as BTC/USDC.
         pair_match = re.search(
             r"\b([A-Z0-9]{2,12})\s*/\s*([A-Z0-9]{2,12})\b",
-            text,
+            normalized,
             re.IGNORECASE,
         )
 
@@ -73,27 +123,44 @@ class TransactionParser:
 
         if result["symbol"] is None:
             symbol_match = re.search(
-                r"\b\d+[.,]\d+\s+([A-Z0-9]{2,12})\b",
-                text,
-                re.IGNORECASE,
+                r"\b\d+(?:[.,]\d+)?\s+([A-Z][A-Z0-9]{1,11})\b",
+                normalized,
             )
-
             if symbol_match:
                 result["symbol"] = symbol_match.group(1).upper()
 
-        # Normalize decimal numbers:
-        # "0,00100331" -> "0.00100331"
-        # "48 220" -> "48220"
-        normalized = text.replace("\u00a0", " ")
-        normalized = normalized.replace("\u202f", " ")
+        # Collect the language-specific banner labels.
+        order_amount_labels = [
+            p["order_amount"] for p in PARSER_PATTERNS.values()
+        ]
+        filled_amount_labels = [
+            p["filled_amount"] for p in PARSER_PATTERNS.values()
+        ]
+        fill_price_labels = [
+            p["fill_price"] for p in PARSER_PATTERNS.values()
+        ]
+        order_price_labels = [
+            p["order_price"] for p in PARSER_PATTERNS.values()
+        ]
 
-        # Quantity from explicit labels
-        # Column search (for banner format: values follow the column headings)
+        order_amount_re = "(?:" + "|".join(order_amount_labels) + ")"
+        filled_amount_re = "(?:" + "|".join(filled_amount_labels) + ")"
+        fill_price_re = "(?:" + "|".join(fill_price_labels) + ")"
+        order_price_re = "(?:" + "|".join(order_price_labels) + ")"
+
+        # Standard banner:
+        # Order amount (BTC) Filled (BTC) Fill price
+        # 0.00100331 0.00100331 48,220
+        #
+        # Polish labels are supported by the same expression.
         banner_match = re.search(
-            r"Kwota zlecenia\s*\([A-Z0-9]+\)\s*"
-            r"Wype[łt]nione\s*\([A-Z0-9]+\)\s*"
-            r"Cena wype[łt]nienia\s*"
-            r"([\d.,]+)\s+([\d.,]+)\s+([\d ]+(?:[.,]\d+)?)",
+            order_amount_re
+            + r"[\s_]*(?:\([A-Z0-9]+\))?[\s_]*"
+            + filled_amount_re
+            + r"[\s_]*(?:\([A-Z0-9]+\))?[\s_]*"
+            + fill_price_re
+            + r"[\s_]*"
+            + r"([\d.,]+)\s+([\d.,]+)\s+([\d ]+(?:[.,]\d+)?)",
             normalized,
             re.IGNORECASE,
         )
@@ -103,21 +170,37 @@ class TransactionParser:
             banner_match.groups() if banner_match else None,
         )
 
-        # Fallback for banners where OCR splits column labels and values
-        # across multiple lines, e.g. STRK:
-        # Kwota zlecenia Wypełnione (STRK) Cena wypełnienia
-        # (STRK) 18,7951 0,04039
-        # 18,7951
-        if banner_match is None:
+        # First try the standard banner layout.
+        if banner_match:
+            try:
+                # The second value is the executed quantity.
+                result["quantity"] = parse_ocr_number(
+                    banner_match.group(2)
+                )
+                result["unit_price"] = parse_ocr_number(
+                    banner_match.group(3)
+                )
+            except InvalidOperation:
+                logger.warning(
+                    "Could not parse standard banner: %r",
+                    banner_match.groups(),
+                )
+
+        # Fallback for OCR that splits the labels and values over lines.
+        # Example:
+        # Order amount Filled (STRK) Fill price
+        # (STRK) 18.7951 0.04039
+        # 18.7951
+        if result["quantity"] is None or result["unit_price"] is None:
             header_match = re.search(
-                r"Kwota\s+zlecenia[\s\S]{0,100}?"
-                r"Cena\s+wype[łt]nienia",
+                order_amount_re
+                + r"[\s\S]{0,150}?"
+                + fill_price_re,
                 normalized,
                 re.IGNORECASE,
-        )
+            )
 
             if header_match:
-                # Only inspect the text after the banner headings.
                 banner_text = normalized[header_match.start():]
 
                 values = re.findall(
@@ -125,62 +208,78 @@ class TransactionParser:
                     banner_text,
                 )
 
-                # Expected OCR order in this layout:
-                # quantity, executed price, repeated quantity.
+                # In the split layout, the quantity is repeated after
+                # the executed price. Accept only the expected 3 values.
                 if len(values) == 3:
                     try:
-                        first_value = parse_ocr_number(values[0])
-                        price_value = parse_ocr_number(values[1])
-                        last_value = parse_ocr_number(values[2])
+                        first = parse_ocr_number(values[0])
+                        price = parse_ocr_number(values[1])
+                        last = parse_ocr_number(values[2])
 
                         if (
-                            first_value > 0
-                            and price_value > 0
-                            and first_value == last_value
+                                first > 0
+                                and price > 0
+                                and first == last
                         ):
-                            result["quantity"] = first_value
-                            result["unit_price"] = price_value
+                            if result["quantity"] is None:
+                                result["quantity"] = first
+                            if result["unit_price"] is None:
+                                result["unit_price"] = price
 
                             logger.info(
-                                "Alternative banner parsed: quantity=%s, price=%s",
-                                result["quantity"],
-                                result["unit_price"],
+                                "Split banner parsed: quantity=%s, price=%s",
+                                first,
+                                price,
                             )
-
                     except InvalidOperation:
                         logger.warning(
-                            "Could not parse alternative banner values: %r",
+                            "Could not parse split banner values: %r",
                             values,
                         )
 
-        if banner_match:
-            quantity_text = banner_match.group(2)
-            try:
-                result["quantity"] = parse_ocr_number(quantity_text)
-            except InvalidOperation:
-                result["warnings"].append(
-                    translate(language, 'quantity_ocr_parser_warning')
-                )
+        # Prefer the actually executed quantity in detail screens.
+        # Search for Filled / Wypełnione with a number and asset.
+        if result["quantity"] is None:
+            filled_quantity_match = re.search(
+                r"(?<![\w])"
+                + filled_amount_re
+                + r"\s+"
+                + r"(\d+(?:[.,]\d+)*)"
+                + r"\s+"
+                + r"([A-Z][A-Z0-9]{1,11})"
+                + r"\b",
+                normalized,
+                re.IGNORECASE,
+            )
 
-        # Row search — use only if banner parsing did not find quantity
+            if filled_quantity_match:
+                try:
+                    result["quantity"] = parse_ocr_number(
+                        filled_quantity_match.group(1)
+                    )
+                except InvalidOperation:
+                    logger.warning("Could not parse filled quantity.")
+
+        # Fallback to the order amount, receiving amount or generic amount.
         if result["quantity"] is None:
             quantity_match = re.search(
-                r"(?:Kwota zlecenia|Wypełnione|Receiving|Amount)"
-                r"\s*[:：]?\s*"
-                r"(\d+(?:[.,]\d+)*)\s*"
-                r"([A-Z0-9]{2,12})?",
+                r"(?:"
+                + order_amount_re
+                + r"|Receiving|Receive|Amount|"
+                + r"Kwota\s+zlecenia"
+                + r")"
+                + r"\s*(?:\([A-Z0-9]+\))?\s*[:：]?\s*"
+                + r"(\d+(?:[.,]\d+)*)",
                 normalized,
                 re.IGNORECASE,
             )
 
             if not quantity_match:
-                # Fallback for notifications such as:
-                # "buy 0,00100331 BTC/USDC"
                 quantity_match = re.search(
-                    r"\b(?:buy|purchase|kup|kupno|zakup|sell|sold|"
-                    r"sprzedaj|sprzedaż|sprzedano)\b"
+                    r"\b(?:buy|purchase|kup|kupno|zakup|"
+                    r"sell|sold|sprzedaj|sprzedaż|sprzedano)\b"
                     r"[\s\S]{0,80}?"
-                    r"(\d+[.,]\d+|\d+)",
+                    r"(\d+(?:[.,]\d+)*)",
                     normalized,
                     re.IGNORECASE,
                 )
@@ -191,33 +290,24 @@ class TransactionParser:
                         quantity_match.group(1)
                     )
                 except InvalidOperation:
-                    result["warnings"].append(
-                        translate(language, 'quantity_ocr_parser_warning')
-                    )
+                    logger.warning("Could not parse quantity.")
 
-        # Banner format: price is the third value after the column headings
-        if banner_match and result["unit_price"] is None:
-            try:
-                price_text = banner_match.group(3)
-                result["unit_price"] = parse_ocr_number(price_text)
-
-            except InvalidOperation:
-                result["warnings"].append(
-                    translate(language, 'unit_price_ocr_parser_warning')
-                )
-
-        # Search for the executed price first, but never overwrite a price
-        # already extracted from the banner.
+        # Prefer executed price labels, never an unrelated fee or total.
         if result["unit_price"] is None:
+            executed_price_labels = [
+                patterns["executed_price"]
+                for patterns in PARSER_PATTERNS.values()
+            ]
+            executed_price_re = "(?:" + "|".join(executed_price_labels) + ")"
+
             number_pattern = r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
 
             executed_price_match = re.search(
-                r"(?:Cena\s+wype[łt]nienia|Average filled price|"
-                r"Quoted price|at a price of|w cenie)"
-                r"\s*[:：]?\s*"
+                executed_price_re
+                + r"\s*[:：]?\s*"
                 + number_pattern
-                + r"\s*(?:USDC|USDT|USD|EUR|CAD|PLN)?"
-                  r"(?=\s|$)",
+                + r"\s*(?:" + SUPPORTED_CURRENCIES + r")?"
+                + r"(?=\s|$)",
                 normalized,
                 re.IGNORECASE,
             )
@@ -228,20 +318,28 @@ class TransactionParser:
                         executed_price_match.group(1)
                     )
                 except InvalidOperation:
-                    result["warnings"].append(
-                        translate(language, 'unit_price_ocr_parser_warning')
-                    )
+                    logger.warning("Could not parse executed price.")
 
-        # Fallback to the order price only if the executed price was not found.
+        # Order price is a fallback only if the fill price is unavailable.
         if result["unit_price"] is None:
             order_price_match = re.search(
-                r"(?:Cena\s+zlec\.|Cena\s+zlecenia|Order price|for)"
-                r"\s*[:：]?\s*"
+                order_price_re
+                + r"\s*[:：]?\s*"
                 + r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
-                + r"\s*(?:USDC|USDT|USD|EUR|CAD|PLN)\b",
+                + r"\s*(?:" + SUPPORTED_CURRENCIES + r")\b",
                 normalized,
                 re.IGNORECASE,
             )
+
+            if not order_price_match:
+                # Some notifications say "for 48,220 USDC".
+                order_price_match = re.search(
+                    r"\bfor\s+"
+                    + r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
+                    + r"\s*(?:" + SUPPORTED_CURRENCIES + r")\b",
+                    normalized,
+                    re.IGNORECASE,
+                )
 
             if order_price_match:
                 try:
@@ -249,45 +347,49 @@ class TransactionParser:
                         order_price_match.group(1)
                     )
                 except InvalidOperation:
-                    result["warnings"].append(
-                        translate(language, 'unit_price_ocr_parser_warning')
-                    )
+                    logger.warning("Could not parse order price.")
 
-        # Calculate total cost when quantity and unit price are available
-        if result["quantity"] is not None and result["unit_price"] is not None:
+        # Calculate quantity * unit price.
+        if (
+                result["quantity"] is not None
+                and result["unit_price"] is not None
+        ):
             if result["quantity"] > 0 and result["unit_price"] > 0:
                 result["total_cost"] = (
                         result["quantity"] * result["unit_price"]
                 )
             else:
                 result["warnings"].append(
-                    translate(language, 'not_positive_ocr_parser_warning')
+                    translate(
+                        language,
+                        "not_positive_ocr_parser_warning",
+                    )
                 )
 
-        # Validate required fields
+        # Validate required fields.
         if result["transaction_type"] is None:
             result["warnings"].append(
-                translate(language, 'tx_type_ocr_parser_warning')
+                translate(language, "tx_type_ocr_parser_warning")
             )
 
         if result["symbol"] is None:
             result["warnings"].append(
-                translate(language, 'symbol_ocr_parser_warning')
+                translate(language, "symbol_ocr_parser_warning")
             )
 
         if result["quantity"] is None or result["quantity"] <= 0:
             result["warnings"].append(
-                translate(language, 'invalid_quant_ocr_parser_warning')
+                translate(language, "invalid_quant_ocr_parser_warning")
             )
 
         if result["unit_price"] is None or result["unit_price"] <= 0:
             result["warnings"].append(
-                translate(language, 'invalid_u_price_ocr_parser_warning')
+                translate(language, "invalid_u_price_ocr_parser_warning")
             )
 
         if result["total_cost"] is None:
             result["warnings"].append(
-                translate(language, 'total_cost_ocr_parser_warning')
+                translate(language, "total_cost_ocr_parser_warning")
             )
 
         return result

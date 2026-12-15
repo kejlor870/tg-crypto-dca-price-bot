@@ -1,7 +1,37 @@
+import logging
 import re
 from decimal import Decimal, InvalidOperation
 
 from app.translations import translate
+
+logger = logging.getLogger(__name__)
+
+
+def parse_ocr_number(value: str) -> Decimal:
+    value = value.replace("\u00a0", " ")
+    value = value.replace("\u202f", " ")
+    value = value.replace(" ", "").strip()
+
+    if "," in value and "." in value:
+        # The last separator is the decimal separator.
+        if value.rfind(",") > value.rfind("."):
+            value = value.replace(".", "")
+            value = value.replace(",", ".")
+        else:
+            value = value.replace(",", "")
+
+    elif "," in value:
+        integer_part, fractional_part = value.rsplit(",", 1)
+
+        # A leading zero indicates a decimal quantity, e.g. 0,00100331.
+        # Three trailing digits after a nonzero integer are treated
+        # as a thousands separator, e.g. 48,220.
+        if integer_part == "0" or len(fractional_part) != 3:
+            value = integer_part + "." + fractional_part
+        else:
+            value = integer_part + fractional_part
+
+    return Decimal(value)
 
 
 class TransactionParser:
@@ -61,17 +91,22 @@ class TransactionParser:
         # Column search (for banner format: values follow the column headings)
         banner_match = re.search(
             r"Kwota zlecenia\s*\([A-Z0-9]+\)\s*"
-            r"Wypełnione\s*\([A-Z0-9]+\)\s*"
-            r"Cena wypełnienia\s*"
+            r"Wype[łt]nione\s*\([A-Z0-9]+\)\s*"
+            r"Cena wype[łt]nienia\s*"
             r"([\d.,]+)\s+([\d.,]+)\s+([\d ]+(?:[.,]\d+)?)",
             normalized,
             re.IGNORECASE,
         )
 
+        logger.info(
+            "Banner match: %r",
+            banner_match.groups() if banner_match else None,
+        )
+
         if banner_match:
-            quantity_text = banner_match.group(2).replace(",", ".")
+            quantity_text = banner_match.group(2)
             try:
-                result["quantity"] = Decimal(quantity_text)
+                result["quantity"] = parse_ocr_number(quantity_text)
             except InvalidOperation:
                 result["warnings"].append(
                     translate(language, 'quantity_ocr_parser_warning')
@@ -102,8 +137,8 @@ class TransactionParser:
 
             if quantity_match:
                 try:
-                    result["quantity"] = Decimal(
-                        quantity_match.group(1).replace(",", ".")
+                    result["quantity"] = parse_ocr_number(
+                        quantity_match.group(1)
                     )
                 except InvalidOperation:
                     result["warnings"].append(
@@ -113,66 +148,56 @@ class TransactionParser:
         # Banner format: price is the third value after the column headings
         if banner_match and result["unit_price"] is None:
             try:
-                price_text = banner_match.group(3).replace(" ", "")
-                price_text = price_text.replace(",", ".")
-                result["unit_price"] = Decimal(price_text)
+                price_text = banner_match.group(3)
+                result["unit_price"] = parse_ocr_number(price_text)
 
             except InvalidOperation:
                 result["warnings"].append(
                     translate(language, 'unit_price_ocr_parser_warning')
                 )
 
-        # Prefer the executed price over the order's original price
-        price_match = re.search(
-            r"(?:Cena wypełnienia|Cena zlec\.|Cena zlecenia|Quoted price|"
-            r"Average filled price|Order price|at a price of|for)"
-            r"\s*[:：]?\s*"
-            r"([\d ]+(?:[.,]\d+)?)\s*"
-            r"(USDC|USDT|USD|EUR|CAD|PLN)\b",
-            normalized,
-            re.IGNORECASE,
-        )
-
-        if price_match:
-            try:
-                price_text = price_match.group(1).replace(" ", "")
-
-                if "," in price_text and "." in price_text:
-                    # Format e.g. 48,220.50
-                    price_text = price_text.replace(",", "")
-                elif "," in price_text:
-                    # In this context 48,220 means 48220.
-                    price_text = price_text.replace(",", "")
-
-                result["unit_price"] = Decimal(price_text)
-
-            except InvalidOperation:
-                result["warnings"].append(
-                    translate(language, 'unit_price_ocr_parser_warning')
-                )
-
-        # Fallback for notifications containing a trading pair and price
-        # e.g. "BTC/USDC ... w cenie 48 220"
+        # Search for the executed price first, but never overwrite a price
+        # already extracted from the banner.
         if result["unit_price"] is None:
-            price_match = re.search(
-                r"\bw cenie\s+([\d ]+(?:[.,]\d+)?)\b",
+            number_pattern = r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
+
+            executed_price_match = re.search(
+                r"(?:Cena\s+wype[łt]nienia|Average filled price|"
+                r"Quoted price|at a price of|w cenie)"
+                r"\s*[:：]?\s*"
+                + number_pattern
+                + r"\s*(?:USDC|USDT|USD|EUR|CAD|PLN)?"
+                  r"(?=\s|$)",
                 normalized,
                 re.IGNORECASE,
             )
 
-            if price_match:
+            if executed_price_match:
                 try:
-                    price_text = price_match.group(1).replace(" ", "")
+                    result["unit_price"] = parse_ocr_number(
+                        executed_price_match.group(1)
+                    )
+                except InvalidOperation:
+                    result["warnings"].append(
+                        translate(language, 'unit_price_ocr_parser_warning')
+                    )
 
-                    if "," in price_text and "." in price_text:
-                        # Format e.g. 48,220.50
-                        price_text = price_text.replace(",", "")
-                    elif "," in price_text:
-                        # In this context 48,220 means 48220.
-                        price_text = price_text.replace(",", "")
+        # Fallback to the order price only if the executed price was not found.
+        if result["unit_price"] is None:
+            order_price_match = re.search(
+                r"(?:Cena\s+zlec\.|Cena\s+zlecenia|Order price|for)"
+                r"\s*[:：]?\s*"
+                + r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
+                + r"\s*(?:USDC|USDT|USD|EUR|CAD|PLN)\b",
+                normalized,
+                re.IGNORECASE,
+            )
 
-                    result["unit_price"] = Decimal(price_text)
-
+            if order_price_match:
+                try:
+                    result["unit_price"] = parse_ocr_number(
+                        order_price_match.group(1)
+                    )
                 except InvalidOperation:
                     result["warnings"].append(
                         translate(language, 'unit_price_ocr_parser_warning')

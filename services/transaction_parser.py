@@ -67,6 +67,25 @@ def parse_ocr_number(value: str) -> Decimal:
     return Decimal(value)
 
 
+# Normalize OCR text while preserving line structure
+def normalize_ocr_text(text: str) -> str:
+    if not isinstance(text, str):
+        return ""
+
+    text = (
+        text.replace("\u00a0", " ")   # Non-breaking space
+        .replace("\u202f", " ")       # Narrow non-breaking space
+        .replace("\r\n", "\n")        # Windows line endings
+        .replace("\r", "\n")          # Other line endings
+        .replace("\x0c", "\n")        # OCR page separator
+    )
+
+    # Remove trailing spaces but preserve line breaks and layout
+    lines = [line.rstrip() for line in text.split("\n")]
+
+    return "\n".join(lines).strip()
+
+
 class TransactionParser:
     def parse(self, text: str, language: str = "en") -> dict:
         result = {

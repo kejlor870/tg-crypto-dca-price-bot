@@ -115,10 +115,7 @@ class TransactionParser:
             )
             return result
 
-        normalized = (
-            text.replace("\u00a0", " ")
-            .replace("\u202f", " ")
-        )
+        normalized = normalize_ocr_text(text)
 
         # Detect transaction type using all configured languages.
         for patterns in PARSER_PATTERNS.values():

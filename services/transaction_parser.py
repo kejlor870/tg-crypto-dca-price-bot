@@ -17,7 +17,8 @@ PARSER_PATTERNS = {
         "fill_price": r"cena\s+wype[łt]nienia",
         "order_price": r"cena\s+zlecenia|cena\s+zlec\.",
         "executed_price": (
-            r"cena\s+wype[łt]nienia|w\s+cenie"
+            r"cena\s+wype[łt]nienia"
+            r"|w\s*cenie"
         ),
     },
     "en": {

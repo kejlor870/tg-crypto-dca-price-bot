@@ -398,8 +398,55 @@ class TransactionParser:
 
         return None
 
-    #------------------------------------------------
-    # --- Parse ---
+    # Validate parsed transaction fields and add warnings
+    @staticmethod
+    def validate_result(result: dict, language: str) -> dict:
+        warnings = result["warnings"]
+
+        if result["transaction_type"] is None:
+            warnings.append(
+                translate(language, "tx_type_ocr_parser_warning")
+            )
+
+        if result["symbol"] is None:
+            warnings.append(
+                translate(language, "symbol_ocr_parser_warning")
+            )
+
+        quantity = result["quantity"]
+        unit_price = result["unit_price"]
+
+        if quantity is None or quantity <= 0:
+            warnings.append(
+                translate(language, "invalid_quant_ocr_parser_warning")
+            )
+
+        if unit_price is None or unit_price <= 0:
+            warnings.append(
+                translate(language, "invalid_u_price_ocr_parser_warning")
+            )
+
+        if quantity is not None and unit_price is not None:
+            if quantity > 0 and unit_price > 0:
+                result["total_cost"] = quantity * unit_price
+            else:
+                warnings.append(
+                    translate(
+                        language,
+                        "not_positive_ocr_parser_warning",
+                    )
+                )
+
+        if result["total_cost"] is None:
+            warnings.append(
+                translate(language, "total_cost_ocr_parser_warning")
+            )
+
+        return result
+
+    # ------------------------------------------------
+    # -------------------- Parse ---------------------
+    # ------------------------------------------------
     def parse(self, text: str, language: str = "en") -> dict:
         result = {
             "transaction_type": None,
@@ -485,47 +532,4 @@ class TransactionParser:
         # Detect unit price using the extracted helper
         result["unit_price"] = self.detect_unit_price(normalized)
 
-        # Calculate quantity * unit price.
-        if (
-                result["quantity"] is not None
-                and result["unit_price"] is not None
-        ):
-            if result["quantity"] > 0 and result["unit_price"] > 0:
-                result["total_cost"] = (
-                        result["quantity"] * result["unit_price"]
-                )
-            else:
-                result["warnings"].append(
-                    translate(
-                        language,
-                        "not_positive_ocr_parser_warning",
-                    )
-                )
-
-        # Validate required fields.
-        if result["transaction_type"] is None:
-            result["warnings"].append(
-                translate(language, "tx_type_ocr_parser_warning")
-            )
-
-        if result["symbol"] is None:
-            result["warnings"].append(
-                translate(language, "symbol_ocr_parser_warning")
-            )
-
-        if result["quantity"] is None or result["quantity"] <= 0:
-            result["warnings"].append(
-                translate(language, "invalid_quant_ocr_parser_warning")
-            )
-
-        if result["unit_price"] is None or result["unit_price"] <= 0:
-            result["warnings"].append(
-                translate(language, "invalid_u_price_ocr_parser_warning")
-            )
-
-        if result["total_cost"] is None:
-            result["warnings"].append(
-                translate(language, "total_cost_ocr_parser_warning")
-            )
-
-        return result
+        return self.validate_result(result, language)

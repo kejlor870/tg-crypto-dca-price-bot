@@ -485,47 +485,6 @@ class TransactionParser:
         # Detect the base asset from a pair such as BTC/USDC.
         result["symbol"] = self.detect_symbol(normalized)
 
-        # Collect the language-specific banner labels.
-        order_amount_labels = [
-            p["order_amount"] for p in PARSER_PATTERNS.values()
-        ]
-        filled_amount_labels = [
-            p["filled_amount"] for p in PARSER_PATTERNS.values()
-        ]
-        fill_price_labels = [
-            p["fill_price"] for p in PARSER_PATTERNS.values()
-        ]
-        order_price_labels = [
-            p["order_price"] for p in PARSER_PATTERNS.values()
-        ]
-
-        order_amount_re = "(?:" + "|".join(order_amount_labels) + ")"
-        filled_amount_re = "(?:" + "|".join(filled_amount_labels) + ")"
-        fill_price_re = "(?:" + "|".join(fill_price_labels) + ")"
-        order_price_re = "(?:" + "|".join(order_price_labels) + ")"
-
-        # Standard banner:
-        # Order amount (BTC) Filled (BTC) Fill price
-        # 0.00100331 0.00100331 48,220
-        #
-        # Polish labels are supported by the same expression.
-        banner_match = re.search(
-            order_amount_re
-            + r"[\s_]*(?:\([A-Z0-9]+\))?[\s_]*"
-            + filled_amount_re
-            + r"[\s_]*(?:\([A-Z0-9]+\))?[\s_]*"
-            + fill_price_re
-            + r"[\s_]*"
-            + r"([\d.,]+)\s+([\d.,]+)\s+([\d ]+(?:[.,]\d+)?)",
-            normalized,
-            re.IGNORECASE,
-        )
-
-        logger.info(
-            "Banner match: %r",
-            banner_match.groups() if banner_match else None,
-        )
-
         # Detect quantity using the extracted helper
         result["quantity"] = self.detect_quantity(normalized)
 

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 import re
 from decimal import Decimal, InvalidOperation
@@ -89,6 +91,21 @@ class TransactionParser:
 
         return "\n".join(lines).strip()
 
+    # Detect transaction type using all configured languages patterns
+    @staticmethod
+    def detect_transaction_type(text: str) -> str | None:
+        for patterns in PARSER_PATTERNS.values():
+            # Search for BUY
+            if re.search(patterns["buy"], text, re.IGNORECASE):
+                return "BUY"
+
+            # Search for SELL
+            if re.search(patterns["sell"], text, re.IGNORECASE):
+                return "SELL"
+
+        return None
+
+    # --- Parse ---
     def parse(self, text: str, language: str = "en") -> dict:
         result = {
             "transaction_type": None,
@@ -119,15 +136,9 @@ class TransactionParser:
 
         normalized = self.normalize_ocr_text(text)
 
+        # Transaction TYPE
         # Detect transaction type using all configured languages.
-        for patterns in PARSER_PATTERNS.values():
-            if re.search(patterns["buy"], normalized, re.IGNORECASE):
-                result["transaction_type"] = "BUY"
-                break
-
-            if re.search(patterns["sell"], normalized, re.IGNORECASE):
-                result["transaction_type"] = "SELL"
-                break
+        result["transaction_type"] = self.detect_transaction_type(normalized)
 
         # Detect the base asset from a pair such as BTC/USDC.
         pair_match = re.search(

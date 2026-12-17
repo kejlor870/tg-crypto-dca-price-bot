@@ -129,7 +129,7 @@ class TransactionParser:
 
         return None
 
-    # Detect quantity
+    # Detect QUANTITY
     @staticmethod
     def detect_quantity(text: str) -> Decimal | None:
         order_amount_labels = [
@@ -264,6 +264,140 @@ class TransactionParser:
 
         return None
 
+    # Detect the UNIT PRICE using known OCR labels
+    @staticmethod
+    def detect_unit_price(text: str) -> Decimal | None:
+        order_amount_labels = [
+            patterns["order_amount"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+        filled_amount_labels = [
+            patterns["filled_amount"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+        fill_price_labels = [
+            patterns["fill_price"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+        order_price_labels = [
+            patterns["order_price"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+        executed_price_labels = [
+            patterns["executed_price"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+
+        order_amount_re = "(?:" + "|".join(order_amount_labels) + ")"
+        filled_amount_re = "(?:" + "|".join(filled_amount_labels) + ")"
+        fill_price_re = "(?:" + "|".join(fill_price_labels) + ")"
+        order_price_re = "(?:" + "|".join(order_price_labels) + ")"
+        executed_price_re = "(?:" + "|".join(executed_price_labels) + ")"
+
+        # 1. Standard banner
+        banner_match = re.search(
+            order_amount_re
+            + r"[\s_]*(?:\([A-Z0-9]+\))?[\s_]*"
+            + filled_amount_re
+            + r"[\s_]*(?:\([A-Z0-9]+\))?[\s_]*"
+            + fill_price_re
+            + r"[\s_]*"
+            + r"([\d.,]+)\s+([\d.,]+)\s+([\d ]+(?:[.,]\d+)?)",
+            text,
+            re.IGNORECASE,
+        )
+
+        if banner_match:
+            try:
+                return TransactionParser.parse_ocr_number(
+                    banner_match.group(3)
+                )
+            except InvalidOperation:
+                logger.warning("Could not parse banner unit price.")
+
+        else:
+            # 2. Banner with OCR-separated labels and numeric values
+            header_match = re.search(
+                order_amount_re
+                + r"[\s\S]{0,150}?"
+                + fill_price_re,
+                text,
+                re.IGNORECASE,
+            )
+
+            if header_match:
+                banner_text = text[header_match.start():]
+                values = re.findall(
+                    r"(?<![\w])\d+(?:[.,]\d+)*(?![\w])",
+                    banner_text,
+                )
+
+                if len(values) == 3:
+                    try:
+                        first = TransactionParser.parse_ocr_number(values[0])
+                        price = TransactionParser.parse_ocr_number(values[1])
+                        last = TransactionParser.parse_ocr_number(values[2])
+
+                        if first > 0 and price > 0 and first == last:
+                            return price
+
+                    except InvalidOperation:
+                        logger.warning(
+                            "Could not parse split banner price: %r",
+                            values,
+                        )
+
+        # 3. Prefer executed/fill price labels
+        number_pattern = r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
+
+        executed_price_match = re.search(
+            executed_price_re
+            + r"\s*[:：]?\s*"
+            + number_pattern
+            + r"\s*(?:" + SUPPORTED_CURRENCIES + r")?"
+            + r"(?=\s|$)",
+            text,
+            re.IGNORECASE,
+        )
+
+        if executed_price_match:
+            try:
+                return TransactionParser.parse_ocr_number(
+                    executed_price_match.group(1)
+                )
+            except InvalidOperation:
+                logger.warning("Could not parse executed price.")
+
+        # 4. Fall back to order price
+        order_price_match = re.search(
+            order_price_re
+            + r"\s*[:：]?\s*"
+            + number_pattern
+            + r"\s*(?:" + SUPPORTED_CURRENCIES + r")\b",
+            text,
+            re.IGNORECASE,
+        )
+
+        if not order_price_match:
+            # EN notifications say "for 48,220 USDC"
+            order_price_match = re.search(
+                r"\bfor\s+"
+                + number_pattern
+                + r"\s*(?:" + SUPPORTED_CURRENCIES + r")\b",
+                text,
+                re.IGNORECASE,
+            )
+
+        if order_price_match:
+            try:
+                return TransactionParser.parse_ocr_number(
+                    order_price_match.group(1)
+                )
+            except InvalidOperation:
+                logger.warning("Could not parse order price.")
+
+        return None
+
     #------------------------------------------------
     # --- Parse ---
     def parse(self, text: str, language: str = "en") -> dict:
@@ -345,106 +479,11 @@ class TransactionParser:
             banner_match.groups() if banner_match else None,
         )
 
-        # Detect quantity using the extracted helper.
+        # Detect quantity using the extracted helper
         result["quantity"] = self.detect_quantity(normalized)
 
-        # Recover the unit price from a standard banner
-        if banner_match:
-            try:
-                result["unit_price"] = self.parse_ocr_number(
-                    banner_match.group(3)
-                )
-            except InvalidOperation:
-                logger.warning("Could not parse banner unit price.")
-        else:
-            # Fallback for banners where OCR separates the asset
-            #   label from the numeric values, e.g. Polish STRK banners
-            header_match = re.search(
-                order_amount_re
-                + r"[\s\S]{0,150}?"
-                + fill_price_re,
-                normalized,
-                re.IGNORECASE,
-            )
-
-            if header_match:
-                banner_text = normalized[header_match.start():]
-                values = re.findall(
-                    r"(?<![\w])\d+(?:[.,]\d+)*(?![\w])",
-                    banner_text,
-                )
-
-                if len(values) == 3:
-                    try:
-                        first = self.parse_ocr_number(values[0])
-                        price = self.parse_ocr_number(values[1])
-                        last = self.parse_ocr_number(values[2])
-
-                        if first > 0 and price > 0 and first == last:
-                            result["unit_price"] = price
-
-                    except InvalidOperation:
-                        logger.warning(
-                            "Could not parse split banner price: %r",
-                            values,
-                        )
-
-        # Prefer executed price labels, never an unrelated fee or total.
-        if result["unit_price"] is None:
-            executed_price_labels = [
-                patterns["executed_price"]
-                for patterns in PARSER_PATTERNS.values()
-            ]
-            executed_price_re = "(?:" + "|".join(executed_price_labels) + ")"
-
-            number_pattern = r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
-
-            executed_price_match = re.search(
-                executed_price_re
-                + r"\s*[:：]?\s*"
-                + number_pattern
-                + r"\s*(?:" + SUPPORTED_CURRENCIES + r")?"
-                + r"(?=\s|$)",
-                normalized,
-                re.IGNORECASE,
-            )
-
-            if executed_price_match:
-                try:
-                    result["unit_price"] = self.parse_ocr_number(
-                        executed_price_match.group(1)
-                    )
-                except InvalidOperation:
-                    logger.warning("Could not parse executed price.")
-
-        # Order price is a fallback only if the fill price is unavailable.
-        if result["unit_price"] is None:
-            order_price_match = re.search(
-                order_price_re
-                + r"\s*[:：]?\s*"
-                + r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
-                + r"\s*(?:" + SUPPORTED_CURRENCIES + r")\b",
-                normalized,
-                re.IGNORECASE,
-            )
-
-            if not order_price_match:
-                # Some notifications say "for 48,220 USDC".
-                order_price_match = re.search(
-                    r"\bfor\s+"
-                    + r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
-                    + r"\s*(?:" + SUPPORTED_CURRENCIES + r")\b",
-                    normalized,
-                    re.IGNORECASE,
-                )
-
-            if order_price_match:
-                try:
-                    result["unit_price"] = self.parse_ocr_number(
-                        order_price_match.group(1)
-                    )
-                except InvalidOperation:
-                    logger.warning("Could not parse order price.")
+        # Detect unit price using the extracted helper
+        result["unit_price"] = self.detect_unit_price(normalized)
 
         # Calculate quantity * unit price.
         if (

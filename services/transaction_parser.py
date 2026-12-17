@@ -39,55 +39,56 @@ PARSER_PATTERNS = {
 SUPPORTED_CURRENCIES = r"(?:USDC|USDT|USD|EUR|CAD|PLN)"
 
 
-# Parse OCR numbers with decimal or thousands separators.
-def parse_ocr_number(value: str) -> Decimal:
-    value = value.replace("\u00a0", " ")
-    value = value.replace("\u202f", " ")
-    value = value.replace(" ", "").strip()
-
-    if "," in value and "." in value:
-        # The last separator is assumed to be the decimal separator
-        if value.rfind(",") > value.rfind("."):
-            value = value.replace(".", "")
-            value = value.replace(",", ".")
-        else:
-            value = value.replace(",", "")
-
-    elif "," in value:
-        integer_part, fractional_part = value.rsplit(",", 1)
-
-        # Examples:
-        # 0,00100331 -> 0.00100331
-        # 18,7951    -> 18.7951
-        # 48,220     -> 48220
-        if integer_part == "0" or len(fractional_part) != 3:
-            value = integer_part + "." + fractional_part
-        else:
-            value = integer_part + fractional_part
-
-    return Decimal(value)
-
-
-# Normalize OCR text while preserving line structure
-def normalize_ocr_text(text: str) -> str:
-    if not isinstance(text, str):
-        return ""
-
-    text = (
-        text.replace("\u00a0", " ")   # Non-breaking space
-        .replace("\u202f", " ")       # Narrow non-breaking space
-        .replace("\r\n", "\n")        # Windows line endings
-        .replace("\r", "\n")          # Other line endings
-        .replace("\x0c", "\n")        # OCR page separator
-    )
-
-    # Remove trailing spaces but preserve line breaks and layout
-    lines = [line.rstrip() for line in text.split("\n")]
-
-    return "\n".join(lines).strip()
-
-
 class TransactionParser:
+
+    # Parse OCR numbers with decimal or thousands separators.
+    @staticmethod
+    def parse_ocr_number(value: str) -> Decimal:
+        value = value.replace("\u00a0", " ")
+        value = value.replace("\u202f", " ")
+        value = value.replace(" ", "").strip()
+
+        if "," in value and "." in value:
+            # The last separator is assumed to be the decimal separator
+            if value.rfind(",") > value.rfind("."):
+                value = value.replace(".", "")
+                value = value.replace(",", ".")
+            else:
+                value = value.replace(",", "")
+
+        elif "," in value:
+            integer_part, fractional_part = value.rsplit(",", 1)
+
+            # Examples:
+            # 0,00100331 -> 0.00100331
+            # 18,7951    -> 18.7951
+            # 48,220     -> 48220
+            if integer_part == "0" or len(fractional_part) != 3:
+                value = integer_part + "." + fractional_part
+            else:
+                value = integer_part + fractional_part
+
+        return Decimal(value)
+
+    # Normalize OCR text while preserving line structure
+    @staticmethod
+    def normalize_ocr_text(text: str) -> str:
+        if not isinstance(text, str):
+            return ""
+
+        text = (
+            text.replace("\u00a0", " ")  # Non-breaking space
+            .replace("\u202f", " ")  # Narrow non-breaking space
+            .replace("\r\n", "\n")  # Windows line endings
+            .replace("\r", "\n")  # Other line endings
+            .replace("\x0c", "\n")  # OCR page separator
+        )
+
+        # Remove trailing spaces but preserve line breaks and layout
+        lines = [line.rstrip() for line in text.split("\n")]
+
+        return "\n".join(lines).strip()
+
     def parse(self, text: str, language: str = "en") -> dict:
         result = {
             "transaction_type": None,
@@ -116,7 +117,7 @@ class TransactionParser:
             )
             return result
 
-        normalized = normalize_ocr_text(text)
+        normalized = self.normalize_ocr_text(text)
 
         # Detect transaction type using all configured languages.
         for patterns in PARSER_PATTERNS.values():
@@ -191,10 +192,10 @@ class TransactionParser:
         if banner_match:
             try:
                 # The second value is the executed quantity.
-                result["quantity"] = parse_ocr_number(
+                result["quantity"] = self.parse_ocr_number(
                     banner_match.group(2)
                 )
-                result["unit_price"] = parse_ocr_number(
+                result["unit_price"] = self.parse_ocr_number(
                     banner_match.group(3)
                 )
             except InvalidOperation:
@@ -229,9 +230,9 @@ class TransactionParser:
                 # the executed price. Accept only the expected 3 values.
                 if len(values) == 3:
                     try:
-                        first = parse_ocr_number(values[0])
-                        price = parse_ocr_number(values[1])
-                        last = parse_ocr_number(values[2])
+                        first = self.parse_ocr_number(values[0])
+                        price = self.parse_ocr_number(values[1])
+                        last = self.parse_ocr_number(values[2])
 
                         if (
                                 first > 0
@@ -271,7 +272,7 @@ class TransactionParser:
 
             if filled_quantity_match:
                 try:
-                    result["quantity"] = parse_ocr_number(
+                    result["quantity"] = self.parse_ocr_number(
                         filled_quantity_match.group(1)
                     )
                 except InvalidOperation:
@@ -303,7 +304,7 @@ class TransactionParser:
 
             if quantity_match:
                 try:
-                    result["quantity"] = parse_ocr_number(
+                    result["quantity"] = self.parse_ocr_number(
                         quantity_match.group(1)
                     )
                 except InvalidOperation:
@@ -331,7 +332,7 @@ class TransactionParser:
 
             if executed_price_match:
                 try:
-                    result["unit_price"] = parse_ocr_number(
+                    result["unit_price"] = self.parse_ocr_number(
                         executed_price_match.group(1)
                     )
                 except InvalidOperation:
@@ -360,7 +361,7 @@ class TransactionParser:
 
             if order_price_match:
                 try:
-                    result["unit_price"] = parse_ocr_number(
+                    result["unit_price"] = self.parse_ocr_number(
                         order_price_match.group(1)
                     )
                 except InvalidOperation:

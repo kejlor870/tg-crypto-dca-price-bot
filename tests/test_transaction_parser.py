@@ -1,4 +1,4 @@
-from services.transaction_parser import TransactionParser, normalize_ocr_text
+from services.transaction_parser import TransactionParser
 
 alert_sample_text_pl = """
 Zlecenie zrealizowane 32 mi
@@ -171,4 +171,4 @@ expected = (
     "0.00100331"
 )
 
-print("\n\nEXCEPTED YES" if normalize_ocr_text(text2) == expected else None)
+print("\n\nEXCEPTED YES" if parser.normalize_ocr_text(text2) == expected else None)

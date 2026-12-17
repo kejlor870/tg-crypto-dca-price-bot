@@ -1,3 +1,4 @@
+from decimal import Decimal
 from services.transaction_parser import TransactionParser
 
 alert_sample_text_pl = """
@@ -8,7 +9,7 @@ zrealizowane. 4
 """
 
 tx_details_sample_text_pl = """
-14:24\ wl >
+14:24\\ wl >
 < Szczegóły zlecenia
 BTC/USDC Handel >
 Zakup
@@ -143,6 +144,23 @@ Amount (STRK) Price (USDC) Fee (USDC)
 11/07/2026, 19:48:29
 """
 
+priority_price_sample = """
+BTC/USDC Trade
+Buy
+Status Filled
+Order amount 0.001 BTC
+Order price 49000 USDC
+Filled 0.001 BTC
+Fill price 48220 USDC
+Fee 1.25 USDC
+Order value 49.00 USDC
+"""
+
+
+def _as_decimal(val):
+    return val if isinstance(val, Decimal) else Decimal(str(val))
+
+
 parser = TransactionParser()
 
 samples = [
@@ -154,7 +172,8 @@ samples = [
     ("TX details EN", tx_details_sample_text_en),
     ("Sell banner EN", sell_banner_sample_text_en),
     ("Buy banner EN", buy_banner_sample_text_en),
-    ("Sell TX details EN", tx_details_sell_sample_text_en)
+    ("Sell TX details EN", tx_details_sell_sample_text_en),
+    ("Priority price EN", priority_price_sample)
 ]
 
 for name, text in samples:
@@ -164,6 +183,18 @@ for name, text in samples:
     for key, value in result.items():
         print(f"{key}: {value}")
 
+    if name == "Priority price EN":
+        assert result.get("transaction_type") == "BUY", f"Zły transaction_type: {result.get('transaction_type')}"
+        assert result.get("symbol") == "BTC", f"Zły symbol: {result.get('symbol')}"
+        assert _as_decimal(result["quantity"]) == Decimal("0.001"), f"Złe quantity: {result.get('quantity')}"
+        assert _as_decimal(result["unit_price"]) == Decimal("48220"), (
+            f"Złe unit_price (powinno być Fill price 48220, a nie Order price 49000): {result.get('unit_price')}"
+        )
+        assert _as_decimal(result["total_cost"]) == Decimal("48.22"), (
+            f"Złe total_cost (powinno być 48.22 z ceny wypełnienia, a nie 49.00): {result.get('total_cost')}"
+        )
+        print("\n[OK] Priority price EN — asercje przeszły (Fill price ma priorytet nad Order price).")
+
 
 text2 = "  Order amount\u00a0(BTC)  \r\n0.00100331  "
 expected = (
@@ -171,4 +202,5 @@ expected = (
     "0.00100331"
 )
 
-print("\n\nEXCEPTED YES" if parser.normalize_ocr_text(text2) == expected else None)
+assert parser.normalize_ocr_text(text2) == expected, "normalize_ocr_text nie zwrócił oczekiwanego wyniku"
+print("\nEXCEPTED YES")

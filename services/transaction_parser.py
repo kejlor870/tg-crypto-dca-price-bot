@@ -414,8 +414,17 @@ class TransactionParser:
 
         if not order_price_match:
             # EN notifications say "for 48,220 USDC"
+            # Search notification price labels in all configured languages
+            for_price_labels = [
+                patterns["for_price"]
+                for patterns in PARSER_PATTERNS.values()
+            ]
+
+            for_price_re = "(?:" + "|".join(for_price_labels) + ")"
+
             order_price_match = re.search(
-                r"\bfor\s+"
+                for_price_re
+                + r"\s+"
                 + number_pattern
                 + r"\s*(?:" + SUPPORTED_CURRENCIES + r")\b",
                 text,

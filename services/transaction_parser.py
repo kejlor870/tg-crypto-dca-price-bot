@@ -91,7 +91,7 @@ class TransactionParser:
 
         return "\n".join(lines).strip()
 
-    # Detect transaction type using all configured languages patterns
+    # Detect transaction TYPE using all configured languages patterns
     @staticmethod
     def detect_transaction_type(text: str) -> str | None:
         for patterns in PARSER_PATTERNS.values():
@@ -105,6 +105,31 @@ class TransactionParser:
 
         return None
 
+    # Detect the base asset SYMBOL from a pair such as BTC/USDC.
+    @staticmethod
+    def detect_symbol(text: str) -> str | None:
+        # Detect the base asset from a pair such as BTC/USDC.
+        pair_match = re.search(
+            r"\b([A-Z0-9]{2,12})\s*/\s*([A-Z0-9]{2,12})\b",
+            text,
+            re.IGNORECASE,
+        )
+
+        if pair_match:
+            return pair_match.group(1).upper()
+
+        # Fallback: detect an asset after a quantity, e.g. 0.001 BTC.
+        symbol_match = re.search(
+            r"\b\d+(?:[.,]\d+)?\s+([A-Z][A-Z0-9]{1,11})\b",
+            text,
+        )
+
+        if symbol_match:
+            return symbol_match.group(1).upper()
+
+        return None
+
+    #------------------------------------------------
     # --- Parse ---
     def parse(self, text: str, language: str = "en") -> dict:
         result = {
@@ -136,27 +161,13 @@ class TransactionParser:
 
         normalized = self.normalize_ocr_text(text)
 
-        # Transaction TYPE
+        # TYPE
         # Detect transaction type using all configured languages.
         result["transaction_type"] = self.detect_transaction_type(normalized)
 
+        # SYMBOL
         # Detect the base asset from a pair such as BTC/USDC.
-        pair_match = re.search(
-            r"\b([A-Z0-9]{2,12})\s*/\s*([A-Z0-9]{2,12})\b",
-            normalized,
-            re.IGNORECASE,
-        )
-
-        if pair_match:
-            result["symbol"] = pair_match.group(1).upper()
-
-        if result["symbol"] is None:
-            symbol_match = re.search(
-                r"\b\d+(?:[.,]\d+)?\s+([A-Z][A-Z0-9]{1,11})\b",
-                normalized,
-            )
-            if symbol_match:
-                result["symbol"] = symbol_match.group(1).upper()
+        result["symbol"] = self.detect_symbol(normalized)
 
         # Collect the language-specific banner labels.
         order_amount_labels = [

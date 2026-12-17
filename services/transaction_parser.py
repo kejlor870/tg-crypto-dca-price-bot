@@ -11,30 +11,44 @@ logger = logging.getLogger(__name__)
 # Add new languages without duplicating the parsing logic
 PARSER_PATTERNS = {
     "pl": {
-        "buy": r"\b(?:kup|kupno|zakup)\b",
-        "sell": r"\b(?:sprzedaj|sprzedaż|sprzedano)\b",
-        "filled_status": r"\bwype[łt]nione\b",
+        "buy": r"\b(?:kup|kupno|zakup|kupiono|kupiony)\b",
+        "sell": r"\b(?:sprzedaj|sprzedaż|sprzedano|sprzedany)\b",
+        "filled_status": r"\b(?:wype[łt]nione|zrealizowane|wykonane)\b",
         "order_amount": r"kwota\s+zlecenia",
         "filled_amount": r"wype[łt]nione",
         "fill_price": r"cena\s+wype[łt]nienia",
         "order_price": r"cena\s+zlecenia|cena\s+zlec\.",
         "executed_price": (
             r"cena\s+wype[łt]nienia"
+            r"|średnia\s+cena\s+wykonania"
             r"|w\s*cenie"
         ),
+        "receiving_amount": r"otrzymano|otrzymujesz|otrzymywana\s+ilość",
+        "amount": r"ilość|kwota",
+        "fee": r"opłata|prowizja",
+        "total": r"łącznie|całkowita\s+wartość|wartość\s+zlecenia",
+        "for_price": r"za\s+cenę|w\s+cenie",
     },
     "en": {
-        "buy": r"\b(?:buy|purchase)\b",
-        "sell": r"\b(?:sell|sold)\b",
-        "filled_status": r"\bfilled\b",
+        "buy": r"\b(?:buy|purchase|bought)\b",
+        "sell": r"\b(?:sell|sold|sale)\b",
+        "filled_status": r"\b(?:filled|executed|completed)\b",
         "order_amount": r"order\s+amount",
-        "filled_amount": r"filled",
+        "filled_amount": r"filled(?:\s+quantity|\s+amount)?",
         "fill_price": r"fill\s+price",
         "order_price": r"order\s+price",
         "executed_price": (
-            r"fill\s+price|average\s+filled\s+price|quoted\s+price"
+            r"fill\s+price"
+            r"|average\s+filled\s+price"
+            r"|execution\s+price"
+            r"|quoted\s+price"
             r"|at\s+a\s+price\s+of"
         ),
+        "receiving_amount": r"receiving|receive|received",
+        "amount": r"amount|quantity",
+        "fee": r"fee|commission",
+        "total": r"total|total\s+cost|filled\s+value|order\s+value",
+        "for_price": r"for",
     },
 }
 
@@ -230,10 +244,25 @@ class TransactionParser:
                 logger.warning("Could not parse filled quantity.")
 
         # Fallback to order amount, receiving amount or generic amount.
+        receiving_amount_labels = [
+            patterns["receiving_amount"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+        amount_labels = [
+            patterns["amount"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+
+        receiving_amount_re = "(?:" + "|".join(receiving_amount_labels) + ")"
+        amount_re = "(?:" + "|".join(amount_labels) + ")"
+
         quantity_match = re.search(
             r"(?:"
             + order_amount_re
-            + r"|Receiving|Receive|Amount|Kwota\s+zlecenia"
+            + r"|"
+            + receiving_amount_re
+            + r"|"
+            + amount_re
             + r")"
             + r"\s*(?:\([A-Z0-9]+\))?\s*[:：]?\s*"
             + r"(\d+(?:[.,]\d+)*)",
@@ -242,11 +271,16 @@ class TransactionParser:
         )
 
         if not quantity_match:
+            transaction_labels = [
+                patterns["buy"] + "|" + patterns["sell"]
+                for patterns in PARSER_PATTERNS.values()
+            ]
+            transaction_re = "(?:" + "|".join(transaction_labels) + ")"
+
             quantity_match = re.search(
-                r"\b(?:buy|purchase|kup|kupno|zakup|"
-                r"sell|sold|sprzedaj|sprzedaż|sprzedano)\b"
-                r"[\s\S]{0,80}?"
-                r"(\d+(?:[.,]\d+)*)",
+                transaction_re
+                + r"[\s\S]{0,80}?"
+                + r"(\d+(?:[.,]\d+)*)",
                 text,
                 re.IGNORECASE,
             )

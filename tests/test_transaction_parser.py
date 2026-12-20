@@ -412,6 +412,21 @@ class TestTransactionParser(unittest.TestCase):
         self.assertIsNone(result["total_cost"])
         self.assertTrue(result["warnings"])
 
+    def test_parse_ocr_number_formats(self):
+        test_cases = [
+            ("48,220", "48220"),
+            ("48 220", "48220"),
+            ("0,00100331", "0.00100331"),
+            ("0.00100331", "0.00100331"),
+            ("1.234,56", "1234.56"),
+            ("1,234.56", "1234.56"),
+        ]
+
+        for raw_value, expected in test_cases:
+            with self.subTest(raw_value=raw_value):
+                actual = self.parser.parse_ocr_number(raw_value)
+                self.assertEqual(actual, Decimal(expected))
+
 
 if __name__ == "__main__":
     unittest.main()

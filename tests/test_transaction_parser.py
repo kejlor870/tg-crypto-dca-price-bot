@@ -303,6 +303,115 @@ class TestTransactionParser(unittest.TestCase):
         self.assertEqual(self.parser.normalize_ocr_text(""), "")
         self.assertEqual(self.parser.normalize_ocr_text("   "), "")
 
+    # ---------------------------------------------------------
+    # Edge cases — uncompleted and invalid data
+    # ---------------------------------------------------------
+    def test_empty_text_returns_warnings(self):
+        result = self.parser.parse("")
+
+        self.assertIsNone(result["transaction_type"])
+        self.assertIsNone(result["symbol"])
+        self.assertIsNone(result["quantity"])
+        self.assertIsNone(result["unit_price"])
+        self.assertIsNone(result["total_cost"])
+        self.assertTrue(result["warnings"])
+
+    def test_text_without_transaction_type(self):
+        text = """
+        BTC/USDC
+        Order amount 0.001 BTC
+        Fill price 48220 USDC
+        """
+
+        result = self.parser.parse(text)
+
+        self.assertIsNone(result["transaction_type"])
+        self.assertEqual(result["symbol"], "BTC")
+        self.assert_decimal_equal(result["quantity"], "0.001")
+        self.assert_decimal_equal(result["unit_price"], "48220")
+
+    def test_text_without_symbol(self):
+        text = """
+        Buy
+        Order amount 0.001 BTC
+        Fill price 48220 USDC
+        """
+
+        result = self.parser.parse(text)
+
+        self.assertEqual(result["transaction_type"], "BUY")
+        self.assertIsNone(result["symbol"])
+
+    def test_text_without_quantity(self):
+        text = """
+        BTC/USDC
+        Buy
+        Fill price 48220 USDC
+        """
+
+        result = self.parser.parse(text)
+
+        self.assertEqual(result["transaction_type"], "BUY")
+        self.assertEqual(result["symbol"], "BTC")
+        self.assertIsNone(result["quantity"])
+
+    def test_text_without_price(self):
+        text = """
+        BTC/USDC
+        Buy
+        Order amount 0.001 BTC
+        """
+
+        result = self.parser.parse(text)
+
+        self.assertEqual(result["transaction_type"], "BUY")
+        self.assertEqual(result["symbol"], "BTC")
+        self.assert_decimal_equal(result["quantity"], "0.001")
+        self.assertIsNone(result["unit_price"])
+        self.assertIsNone(result["total_cost"])
+
+    def test_zero_quantity_is_not_accepted(self):
+        text = """
+        BTC/USDC
+        Buy
+        Order amount 0 BTC
+        Fill price 48220 USDC
+        """
+
+        result = self.parser.parse(text)
+
+        self.assertTrue(
+            result["quantity"] is None or result["quantity"] <= 0,
+            f"Parser returned invalid quantity: {result['quantity']}",
+        )
+        self.assertIsNone(result["total_cost"])
+
+    def test_zero_price_is_not_accepted(self):
+        text = """
+        BTC/USDC
+        Buy
+        Order amount 0.001 BTC
+        Fill price 0 USDC
+        """
+
+        result = self.parser.parse(text)
+
+        self.assertTrue(
+            result["unit_price"] is None or result["unit_price"] <= 0,
+            f"Parser returned invalid price: {result['unit_price']}",
+        )
+        self.assertIsNone(result["total_cost"])
+
+    def test_unknown_text_does_not_create_transaction(self):
+        result = self.parser.parse("random unreadable OCR text")
+
+        self.assertIsNone(result["transaction_type"])
+        self.assertIsNone(result["symbol"])
+        self.assertIsNone(result["quantity"])
+        self.assertIsNone(result["unit_price"])
+        self.assertIsNone(result["total_cost"])
+        self.assertTrue(result["warnings"])
+
 
 if __name__ == "__main__":
     unittest.main()

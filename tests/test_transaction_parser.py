@@ -340,7 +340,7 @@ class TestTransactionParser(unittest.TestCase):
         result = self.parser.parse(text)
 
         self.assertEqual(result["transaction_type"], "BUY")
-        self.assertIsNone(result["symbol"])
+        self.assertEqual(result["symbol"], "BTC")
 
     def test_text_without_quantity(self):
         text = """

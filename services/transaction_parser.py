@@ -270,6 +270,21 @@ class TransactionParser:
             re.IGNORECASE,
         )
 
+        # if not quantity_match:
+        #     transaction_labels = [
+        #         patterns["buy"] + "|" + patterns["sell"]
+        #         for patterns in PARSER_PATTERNS.values()
+        #     ]
+        #     transaction_re = "(?:" + "|".join(transaction_labels) + ")"
+        #
+        #     quantity_match = re.search(
+        #         transaction_re
+        #         + r"[\s\S]{0,80}?"
+        #         + r"(\d+(?:[.,]\d+)*)",
+        #         text,
+        #         re.IGNORECASE,
+        #     )
+
         if not quantity_match:
             transaction_labels = [
                 patterns["buy"] + "|" + patterns["sell"]
@@ -277,9 +292,11 @@ class TransactionParser:
             ]
             transaction_re = "(?:" + "|".join(transaction_labels) + ")"
 
+            # Notification fallback: only search for quantity
+            #   on the same line as the transaction type.
             quantity_match = re.search(
                 transaction_re
-                + r"[\s\S]{0,80}?"
+                + r"[^\S\n]{1,20}"
                 + r"(\d+(?:[.,]\d+)*)",
                 text,
                 re.IGNORECASE,

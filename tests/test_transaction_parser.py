@@ -155,6 +155,24 @@ class TestTransactionParser(unittest.TestCase):
             unit_price="7.52",
         )
 
+    def test_polish_sell_banner_with_extra_fee_value(self):
+        text = """
+        STRK/USDC Wypetnione
+        Zaaw.zl. Sprzedaż 07.11, 19:48:29
+
+        Kwota zlecenia Wypełnione (STRK) Cena wypełnienia
+        (STRK) 18,7951 0,04039 18,7951
+        Fee 0,01
+        """
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="SELL",
+            symbol="STRK",
+            quantity="18.7951",
+            unit_price="0.04039",
+        )
+
     # ---------------------------------------------------------
     # English OCR
     # ---------------------------------------------------------

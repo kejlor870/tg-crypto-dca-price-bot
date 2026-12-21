@@ -147,6 +147,26 @@ class TransactionParser:
     #   Detect quantity and unit price from a transaction banner.
     @staticmethod
     def _detect_banner_values(text: str) -> tuple[Decimal, Decimal] | None:
+        # Detailed transaction screens use separate field labels.
+        # They must be parsed by detect_quantity() and detect_unit_price().
+        detail_labels = (
+            "order price",
+            "order value",
+            "filled value",
+            "creation time",
+            "order number",
+            "cena zlec.",
+            "wartość zlecenia",
+            "wypełniona wartość",
+            "czas utworzenia",
+            "numer zlecenia",
+        )
+
+        normalized_text = text.casefold()
+
+        if any(label in normalized_text for label in detail_labels):
+            return None
+
         order_amount_re = "(?:" + "|".join(
             patterns["order_amount"]
             for patterns in PARSER_PATTERNS.values()
@@ -179,43 +199,56 @@ class TransactionParser:
         if not header_match:
             return None
 
-        # Read values independently of OCR line breaks
+        # Banner values should immediately follow the recognized header.
+        # Do not interpret values from unrelated sections of the screen.
         banner_text = text[header_match.end():]
 
-        values = re.findall(
-            r"(?<![\w])\d+(?:[.,]\d+)*(?![\w])",
+        values_match = re.match(
+            r"\s*(?:\([A-Z0-9]+\)\s*)?"
+            r"(\d+(?:[.,]\d+)*)"
+            r"\s+"
+            r"(\d+(?:[.,]\d+)*)"
+            r"(?:\s+(\d+(?:[.,]\d+)*))?",
             banner_text,
+            re.IGNORECASE,
         )
 
-        try:
-            # Standard banner: quantity, repeated quantity, unit price
-            if len(values) >= 3:
-                first = TransactionParser.parse_ocr_number(values[0])
-                second = TransactionParser.parse_ocr_number(values[1])
-                third = TransactionParser.parse_ocr_number(values[2])
+        if not values_match:
+            return None
 
-                # Support both common layouts:
-                #   quantity, repeated quantity, price
-                if 0 < first == second and third > 0:
+        try:
+            first = TransactionParser.parse_ocr_number(
+                values_match.group(1)
+            )
+            second = TransactionParser.parse_ocr_number(
+                values_match.group(2)
+            )
+            third_raw = values_match.group(3)
+
+            if first <= 0 or second <= 0:
+                return None
+
+            # quantity, repeated quantity, unit price
+            if second == first and third_raw is not None:
+                third = TransactionParser.parse_ocr_number(third_raw)
+
+                if third > 0:
                     return first, third
 
-                # quantity, price, repeated quantity
-                if 0 < first == third and second > 0:
+            # quantity, unit price, repeated quantity
+            if third_raw is not None:
+                third = TransactionParser.parse_ocr_number(third_raw)
+
+                if third == first:
                     return first, second
 
-            # Polish banner may contain only quantity and price,
-            # with no repeated quantity in the OCR output.
-            if len(values) == 2:
-                quantity = TransactionParser.parse_ocr_number(values[0])
-                unit_price = TransactionParser.parse_ocr_number(values[1])
-
-                if quantity > 0 and unit_price > 0:
-                    return quantity, unit_price
+            # quantity, unit price, without repeated quantity
+            if third_raw is None:
+                return first, second
 
         except InvalidOperation:
             logger.debug(
-                "Could not parse transaction banner values: %r",
-                values,
+                "Could not parse transaction banner values.",
                 exc_info=True,
             )
 
@@ -253,7 +286,7 @@ class TransactionParser:
             r"(?<![\w])"
             + filled_amount_re
             + r"\s+"
-            + r"(\d+(?:[.,]\d+)*)"
+            + r"(\d+(?:(?:[.,]\d+)|(?:\s+\d{3}))*)"
             + r"\s+"
             + r"([A-Z][A-Z0-9]{1,11})"
             + r"\b",

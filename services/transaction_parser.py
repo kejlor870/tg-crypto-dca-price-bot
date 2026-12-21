@@ -380,18 +380,6 @@ class TransactionParser:
     # Detect the UNIT PRICE using known OCR labels
     @staticmethod
     def detect_unit_price(text: str) -> Decimal | None:
-        order_amount_labels = [
-            patterns["order_amount"]
-            for patterns in PARSER_PATTERNS.values()
-        ]
-        filled_amount_labels = [
-            patterns["filled_amount"]
-            for patterns in PARSER_PATTERNS.values()
-        ]
-        fill_price_labels = [
-            patterns["fill_price"]
-            for patterns in PARSER_PATTERNS.values()
-        ]
         order_price_labels = [
             patterns["order_price"]
             for patterns in PARSER_PATTERNS.values()
@@ -401,9 +389,6 @@ class TransactionParser:
             for patterns in PARSER_PATTERNS.values()
         ]
 
-        order_amount_re = "(?:" + "|".join(order_amount_labels) + ")"
-        filled_amount_re = "(?:" + "|".join(filled_amount_labels) + ")"
-        fill_price_re = "(?:" + "|".join(fill_price_labels) + ")"
         order_price_re = "(?:" + "|".join(order_price_labels) + ")"
         executed_price_re = "(?:" + "|".join(executed_price_labels) + ")"
 

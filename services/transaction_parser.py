@@ -143,6 +143,117 @@ class TransactionParser:
 
         return None
 
+    # Helper func for detecting banner values,
+    #   Detect quantity and unit price from a transaction banner.
+    @staticmethod
+    def _detect_banner_values(text: str) -> tuple[Decimal, Decimal] | None:
+        order_amount_labels = [
+            patterns["order_amount"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+
+        filled_amount_labels = [
+            patterns["filled_amount"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+
+        fill_price_labels = [
+            patterns["fill_price"]
+            for patterns in PARSER_PATTERNS.values()
+        ]
+
+        order_amount_re = (
+            r"(?:" + "|".join(order_amount_labels) + r")"
+        )
+
+        filled_amount_re = (
+            r"(?:" + "|".join(filled_amount_labels) + r")"
+        )
+
+        fill_price_re = (
+            r"(?:" + "|".join(fill_price_labels) + r")"
+        )
+
+        banner_pattern = (
+            order_amount_re
+            + r"[\s_]*(?:\([A-Z0-9]+\))?[\s_]*"
+            + filled_amount_re
+            + r"[\s_]*(?:\([A-Z0-9]+\))?[\s_]*"
+            + fill_price_re
+            + r"[\s_]*(?:\([A-Z0-9]+\))?"
+            + r"\s*"
+            + r"([\d.,]+)\s+([\d.,]+)\s+([\d ]+(?:[.,]\d+)?)"
+        )
+
+        banner_match = re.search(
+            banner_pattern,
+            text,
+            re.IGNORECASE,
+        )
+
+        if banner_match:
+            try:
+                quantity = TransactionParser.parse_ocr_number(
+                    banner_match.group(2)
+                )
+                unit_price = TransactionParser.parse_ocr_number(
+                    banner_match.group(3)
+                )
+
+                if quantity > 0 and unit_price > 0:
+                    return quantity, unit_price
+
+            except InvalidOperation:
+                logger.debug(
+                    "Could not parse transaction banner values.",
+                    exc_info=True,
+                )
+
+        header_pattern = (
+            order_amount_re
+            + r"[\s\S]{0,150}?"
+            + fill_price_re
+        )
+
+        header_match = re.search(
+            header_pattern,
+            text,
+            re.IGNORECASE,
+        )
+
+        if header_match:
+            values = re.findall(
+                r"\d+(?:[.,]\d+)*(?:\s+\d{3})*",
+                text[header_match.end():],
+            )
+
+            if len(values) == 3:
+                try:
+                    first_value = TransactionParser.parse_ocr_number(
+                        values[0]
+                    )
+                    unit_price = TransactionParser.parse_ocr_number(
+                        values[1]
+                    )
+                    last_value = TransactionParser.parse_ocr_number(
+                        values[2]
+                    )
+
+                    if (
+                        first_value > 0
+                        and unit_price > 0
+                        and first_value == last_value
+                    ):
+                        return first_value, unit_price
+
+                except InvalidOperation:
+                    logger.debug(
+                        "Could not parse split transaction banner values.",
+                        exc_info=True,
+                    )
+
+        return None
+
     # Detect QUANTITY
     @staticmethod
     def detect_quantity(text: str) -> Decimal | None:

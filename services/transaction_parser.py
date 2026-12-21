@@ -203,12 +203,15 @@ class TransactionParser:
         # Do not interpret values from unrelated sections of the screen.
         banner_text = text[header_match.end():]
 
+        number_pattern = r"\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}))*"
+
         values_match = re.match(
             r"\s*(?:\([A-Z0-9]+\)\s*)?"
-            r"(\d+(?:[.,]\d+)*)"
+            rf"({number_pattern})"
             r"\s+"
-            r"(\d+(?:[.,]\d+)*)"
-            r"(?:\s+(\d+(?:[.,]\d+)*))?",
+            rf"({number_pattern})"
+            r"(?:\s+"
+            rf"({number_pattern}))?",
             banner_text,
             re.IGNORECASE,
         )

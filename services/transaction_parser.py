@@ -159,14 +159,16 @@ class TransactionParser:
     #   Detect quantity and unit price from a transaction banner.
     @staticmethod
     def _detect_banner_values(text: str) -> tuple[Decimal, Decimal] | None:
+        number_pattern = r"\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}))*"
+
         # OKX dark theme: table headers and values are on separate lines.
         okx_table_match = re.search(
             r"Kwota\s+zlecenia\s*\([A-Z0-9]+\)\s+"
             r"Wype(?:[łt]|l)nione\s*\([A-Z0-9]+\)\s+"
             r"Cena\s+wype(?:[łt]|l)nienia\s*\r?\n"
-            r"\s*([\d.,]+)\s+"
-            r"([\d.,]+)\s+"
-            r"([\d.,]+(?:\s+\d{3})*)",
+            rf"\s*({number_pattern})\s+"
+            rf"({number_pattern})\s+"
+            rf"({number_pattern})",
             text,
             re.IGNORECASE,
         )
@@ -244,8 +246,6 @@ class TransactionParser:
         # Banner values should immediately follow the recognized header.
         # Do not interpret values from unrelated sections of the screen.
         banner_text = text[header_match.end():]
-
-        number_pattern = r"\d+(?:(?:[.,]\d+)|(?:[ \u00a0\u202f]\d{3}))*"
 
         values_match = re.match(
             r"\s*(?:\([A-Z0-9]+\)\s*)?"

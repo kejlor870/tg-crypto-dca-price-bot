@@ -191,6 +191,40 @@ class TestTransactionParser(unittest.TestCase):
             unit_price="0.04039",
         )
 
+    def test_okx_dark_banner_buy_xlm(self):
+        text = (
+            "XLM/USDC Wypetnione\n"
+            "Zaaw.zl. Zakup 21.11, 03:40:12\n\n"
+            "Kwota zlecenia (XLM) Wypetnione (XLM) "
+            "Cena wypetnienia\n"
+            "242,78 242,78 0,1262"
+        )
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="BUY",
+            symbol="XLM",
+            quantity="242.78",
+            unit_price="0.1262",
+        )
+
+    def test_okx_dark_banner_buy_eth(self):
+        text = (
+            "ETH/USDC Wypelnione\n"
+            "Zaaw.zl. Zakup 20.11, 18:03:47\n\n"
+            "Kwota zlecenia (ETH) Wypelnione (ETH) "
+            "Cena wypelnienia\n"
+            "0,018797 0,018797 1630"
+        )
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="BUY",
+            symbol="ETH",
+            quantity="0.018797",
+            unit_price="1630",
+        )
+
     # ---------------------------------------------------------
     # English OCR
     # ---------------------------------------------------------

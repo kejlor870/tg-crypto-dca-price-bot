@@ -159,6 +159,36 @@ class TransactionParser:
     #   Detect quantity and unit price from a transaction banner.
     @staticmethod
     def _detect_banner_values(text: str) -> tuple[Decimal, Decimal] | None:
+        # OKX dark theme: table headers and values are on separate lines.
+        okx_table_match = re.search(
+            r"Kwota\s+zlecenia\s*\([A-Z0-9]+\)\s+"
+            r"Wype(?:[łt]|l)nione\s*\([A-Z0-9]+\)\s+"
+            r"Cena\s+wype(?:[łt]|l)nienia\s*\r?\n"
+            r"\s*([\d.,]+)\s+"
+            r"([\d.,]+)\s+"
+            r"([\d.,]+(?:\s+\d{3})*)",
+            text,
+            re.IGNORECASE,
+        )
+
+        if okx_table_match:
+            try:
+                quantity = TransactionParser.parse_ocr_number(
+                    okx_table_match.group(2)
+                )
+                unit_price = TransactionParser.parse_ocr_number(
+                    okx_table_match.group(3)
+                )
+
+                if quantity > 0 and unit_price > 0:
+                    return quantity, unit_price
+
+            except InvalidOperation:
+                logger.debug(
+                    "Could not parse OKX table banner values.",
+                    exc_info=True,
+                )
+
         # Detailed transaction screens use separate field labels.
         # They must be parsed by detect_quantity() and detect_unit_price().
         detail_labels = (

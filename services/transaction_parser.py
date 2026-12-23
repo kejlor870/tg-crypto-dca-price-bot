@@ -34,7 +34,11 @@ PARSER_PATTERNS = {
         "sell": r"\b(?:sell|sold|sale)\b",
         "filled_status": r"\b(?:filled|executed|completed)\b",
         "order_amount": r"order\s+amount",
-        "filled_amount": r"filled(?:\s+quantity|\s+amount)?",
+        "filled_amount": (
+            r"filled(?:\s+quantity|\s+amount)?"
+            r"|traded\s+qty"
+            r"|order\s+qty"
+        ),
         "fill_price": r"fill\s+price",
         "order_price": r"order\s+price",
         "executed_price": (
@@ -48,7 +52,7 @@ PARSER_PATTERNS = {
         "amount": r"amount|quantity",
         "fee": r"fee|commission",
         "total": r"total|total\s+cost|filled\s+value|order\s+value",
-        "for_price": r"for",
+        "for_price": r"\b(?:for|at)\b",
     },
 }
 
@@ -403,6 +407,25 @@ class TransactionParser:
 
         # 3. Prefer executed/fill price labels
         number_pattern = r"(\d+(?:[.,]\d+)*(?:\s+\d{3})*)"
+
+        # Bybit: Avg. Filled Price or
+        # Avg. Filled Price/Order Price.
+        bybit_filled_price_match = re.search(
+            r"\bavg\.?\s+filled\s+price"
+            r"(?:\s*/\s*order\s+price)?"
+            r"\s*[:：]?\s*"
+            + number_pattern,
+            text,
+            re.IGNORECASE,
+        )
+
+        if bybit_filled_price_match:
+            try:
+                return TransactionParser.parse_ocr_number(
+                    bybit_filled_price_match.group(1)
+                )
+            except InvalidOperation:
+                logger.warning("Could not parse Bybit filled price.")
 
         executed_price_match = re.search(
             executed_price_re

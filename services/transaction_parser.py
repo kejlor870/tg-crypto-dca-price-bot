@@ -112,6 +112,14 @@ class TransactionParser:
     # Detect transaction TYPE using all configured languages patterns
     @staticmethod
     def detect_transaction_type(text: str) -> str | None:
+        # Bybit banner: OCR may misread the Buy chip as ®uy
+        if re.search(
+            r"\b[A-Z0-9]{2,12}/[A-Z0-9]{2,12}\s+®uy\b",
+            text,
+            re.IGNORECASE,
+        ):
+            return "BUY"
+
         for patterns in PARSER_PATTERNS.values():
             # Search for BUY
             if re.search(patterns["buy"], text, re.IGNORECASE):

@@ -417,6 +417,25 @@ class TestTransactionParser(unittest.TestCase):
             unit_price="46800.1",
         )
 
+    def test_bybit_banner_buy_with_ocr_error(self):
+        text = """
+        BTC/USDT ®uy
+
+        Order Type Limit
+        Avg. Filled Price/Order Price 46,800.1/46,800.1
+        Filled/Order Quantity 0.000022/0.000022 BTC
+        TP/SL Trigger Price ZEE
+        Status Filled
+        """
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="BUY",
+            symbol="BTC",
+            quantity="0.000022",
+            unit_price="46800.1",
+        )
+
     # ---------------------------------------------------------
     # Normalization OCR
     # ---------------------------------------------------------

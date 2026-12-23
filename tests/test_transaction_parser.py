@@ -320,6 +320,104 @@ class TestTransactionParser(unittest.TestCase):
         )
 
     # ---------------------------------------------------------
+    # Bybit OCR
+    # ---------------------------------------------------------
+    def test_bybit_notification_buy_sol(self):
+        text = """
+        SOL/USDT teraz
+        Buy order fully filled. (Filled 0.3175 SOL
+        at 85.55 USDT)
+        """
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="BUY",
+            symbol="SOL",
+            quantity="0.3175",
+            unit_price="85.55",
+        )
+
+    def test_bybit_notification_buy_xlm(self):
+        text = """
+        XLM/USDT 5 min temu
+        Buy order fully filled. (Filled 348.6 XLM at
+        0.159 USDT)
+        """
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="BUY",
+            symbol="XLM",
+            quantity="348.6",
+            unit_price="0.159",
+        )
+
+    def test_bybit_notification_buy_bnb(self):
+        text = """
+        BNB/USDT 15 min temu
+        Buy order fully filled. (Filled 0.0035 BNB
+        at 616.3 USDT)
+        """
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="BUY",
+            symbol="BNB",
+            quantity="0.0035",
+            unit_price="616.3",
+        )
+
+    def test_bybit_details_banner_buy_btc(self):
+        text = """
+        BTC/USDT Buy
+        Order Type Limit
+        Avg. Filled Price/Order Price 46,800.1/46,800.1
+        Filled/Order Quantity 0.000022/0.000022 BTC
+        TP/SL Trigger Price aaa
+        Status Filled
+        """
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="BUY",
+            symbol="BTC",
+            quantity="0.000022",
+            unit_price="46800.1",
+        )
+
+    def test_bybit_transaction_details_buy_btc(self):
+        text = """
+        Details
+        BTC/USDT Filled
+        Order Type/Direction Limit / Buy
+        TP/SL Trigger Price --/--
+        TP/SL Order Price --|--
+        Order Price 46,800.1
+        Avg. Filled Price 46,800.1
+        Order Qty 0.000022 BTC
+        Traded Qty 0.000022 BTC
+        Filled Value 1.0296022 USDT
+        Time Created 2026-12-23 15:20:20
+        End Time 2026-12-23 15:21:42
+        Order ID 60872448
+        Filled History
+        Filled Price 46,800.1
+        Traded Qty 0.000022 BTC
+        Filled Value 1.0296022 USDT
+        Fee 0.000000022 BTC
+        Filled Time 2026-12-23 15:21:42
+        Transaction ID/Role 17247276 | Maker
+        """
+
+        self.assert_transaction(
+            text=text,
+            transaction_type="BUY",
+            symbol="BTC",
+            quantity="0.000022",
+            unit_price="46800.1",
+        )
+
+    # ---------------------------------------------------------
     # Normalization OCR
     # ---------------------------------------------------------
     def test_normalize_ocr_text_replaces_special_spaces_and_newlines(self):

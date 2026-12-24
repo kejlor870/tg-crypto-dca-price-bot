@@ -34,4 +34,6 @@ htmlcov/
 # Katalogi edytorów (opcjonalnie)
 .vscode/
 .idea/
-/logs/bot.log
+
+# Logi bota, razem z rotacją (bot.log.1, bot.log.2, ...)
+logs/

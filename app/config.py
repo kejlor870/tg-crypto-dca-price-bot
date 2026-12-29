@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,12 +16,19 @@ class Config:
     telegram_bot_token: str
     telegram_user_id: int
     database_path: Path
+    gemini_api_key: str | None
+    gemini_model: str
 
 
 def load_config() -> Config:
     token = os.getenv("BOT_TOKEN")
     user_id = os.getenv("ALLOWED_USER_ID")
     database_path = os.getenv("DATABASE_PATH")
+    gemini_api_key = os.getenv("GEMINI_API_KEY")
+    gemini_model = os.getenv(
+        "GEMINI_MODEL",
+        "gemini-2.5-flash-lite",
+    ).strip()
 
     if not token or not token.strip():
         raise ValueError("Missing BOT_TOKEN in .env")
@@ -47,4 +56,10 @@ def load_config() -> Config:
         telegram_bot_token=token.strip(),
         telegram_user_id=parsed_user_id,
         database_path=parsed_database_path,
+        gemini_api_key=(
+            gemini_api_key.strip()
+            if gemini_api_key and gemini_api_key.strip()
+            else None
+        ),
+        gemini_model=gemini_model,
     )

@@ -21,6 +21,14 @@ TRANSLATIONS = {
         "factory_reset": "🗑️ Factory reset",
         "back_settings": "🔙 Back to settings",
         "choose_crypto": "🪙 Choose a cryptocurrency:",  # Messages also
+        # Admin buttons
+        "stats": "📊 Statistics",
+        "activity": "📈 User activity chart",
+        "backup_db": "🗄️ Download database backup",
+        "diagnostics": "🩺 System diagnostics",
+        # OCR - transaction
+        "confirm": "✅ Confirm",
+        "reject": "❌ Reject",
 
         # ------ Messages ------
         # "access_denied": "Access denied.",
@@ -111,6 +119,83 @@ TRANSLATIONS = {
         "reset_success_empty": "✅ There were no transactions to delete. Your portfolio has been cleared.",
         "reset_error": "❌ An error occurred while resetting your data. Your data may not have been deleted.",
 
+        # ------ Admin panel ------
+        "admin_title": "🔐 <b>Admin panel</b>\n\n",
+        "admin_example": "Select an administrative option.",
+        # - Statistics
+        "statistics_title": "📊 <b>Statistics</b>\n\n",
+        "total_users_label": "👥 Total users: {total_users}\n",
+        "users_w_future_label": "🛠️ Users who used a feature: {users_used_future}\n",
+        "active_today_label": "📅 Active today: {active_today_users}\n",
+        "new_users_today_label": "🆕 New users today: {new_today}",
+        # - Activity chart
+        "user_activity_title": "📈 <b>User activity</b> - last 7 days\n\n",
+        "user_activity_desc": "🔵 <u>New users</u> - accounts that launched a bot for the first time on a given day.\n"
+                              "🟢 <u>Used features</u> - accounts that used at least one feature on a given day.\n"
+                              "🔴 <u>Start only</u> - accounts that launched the bot but did not use any of its features that day.\n\n"
+                              "📊 <i>The data shows the number of unique Telegram accounts per day.</i>",
+        "active_users_label": "Active users",
+        "started_bot_label": "Started bot",
+        "used_futures_label": "Used features",
+        "user_activity_period_label": "User activity - last 7 days",
+        "users_label": "Users",
+        # - Database backup
+        "db_backup_label": "🗄️ Database backup",
+        "db_backup_error": "❌ Failed to create or send database backup.",
+        # - Diagnostics
+        "diagnostics_title": "🩺 <b>System diagnostics</b>\n\n",
+        "db_integrity_label": "🗄️ Database integrity: <code>{integrity_status}</code>\n",
+        "registered_users_label": "👥 Registered users: <code>{total_users}</code>\n",
+        "total_transactions_label": "🧾 Transactions: <code>{total_transactions}</code>\n",
+        "db_size_label": "💾 Database size: <code>{size_mb}</code> MB\n",
+        "last_activ_label": "🕒 Last activity: <code>{last_activity}</code>",
+        "integrity_details_title": "\n\n<b>Integrity details:</b>\n",
+        # - - Bot logs
+        "show_bot_errors": "📋 Show bot errors",
+        "back_to_admin": "🔙 Back to admin panel",
+        "bot_errors_title": "📋 Bot errors",
+        "no_bot_errors": "✅ No errors found in the log.",
+        "log_truncated": "<i>Log entry truncated.</i>",
+        "page_label": "Page: {page}/{total_pages}",
+        "back_to_diagnostics": "🔙 Back to system diagnostics",
+
+        # OCR / Screenshot transaction confirmation
+        "invalid_confirm_label": "Invalid confirmation.",
+        "confirm_expired_warning": "This confirmation has expired or was already used.",
+        "transaction_rejected": "❌ Transaction rejected.\nNothing was saved.",
+        "transaction_not_save": "Could not save the transaction.",
+        # - handle_screenshot
+        "ocr_working_label": "🧐⏳ Reading transaction data from the image...",
+        "empty_text_warning": "⚠️ Couldn't read any text from the image.\nTry sending a clearer screenshot.",
+        "empty_tx_data_warning": "⚠️ Couldn't read transaction data from the image.\nTry sending a clear screenshot of the transaction details.",
+        "process_img_warning": "❌ Couldn't process this image.\nPlease try another screenshot.",
+        "reading_img_error": "❌ An unexpected error occurred while reading the image.",
+        # - - Couldn't reliably identify
+        "reliably_identity_title": "<b><u>❌📋 Couldn't reliably identify all required transaction data.</u></b>",
+        "check_label": "🚨 Check:",
+        "tx_type_label": "Type:",
+        "tx_unit_price_label": "Unit price:",
+        "tx_not_recognized_label": "<u>not recognized</u>",
+        "warnings_label": "<b>Warnings:</b>",
+        "quantity_placeholder": "QUANTITY",
+        "price_placeholder": "PRICE",
+        "tx_not_saved_warning": "⚠️ No transaction was saved.",
+        "ocr_retry_hint_info": "Please try a clearer screenshot or copy the command below, correct any missing values, and send it as a new message:",
+        # - - Data valid
+        "valid_identity_title": "<b>📋 Please check the recognized transaction:</b>",
+        "total_value_label": "Total value:",
+        "proposed_command_label": "Proposed command:",
+        "ocr_confirm_label": "Confirm to add this transaction, reject it, or copy the command above and edit it manually.",
+        # - - OCR parser errors
+        "quantity_ocr_parser_warning": "Could not parse quantity.",
+        "unit_price_ocr_parser_warning": "Could not parse unit price.",
+        "not_positive_ocr_parser_warning": "Quantity or unit price is not positive.",
+        "tx_type_ocr_parser_warning": "Transaction type not recognized.",
+        "symbol_ocr_parser_warning": "Cryptocurrency symbol not recognized.",
+        "invalid_quant_ocr_parser_warning": "Quantity missing or invalid.",
+        "invalid_u_price_ocr_parser_warning": "Unit price missing or invalid.",
+        "total_cost_ocr_parser_warning": "Total cost could not be calculated.",
+
         # ------ Others ------
         "unknown_option": "Unknown option.",
         "backup_export": "📦 Transaction history export",
@@ -137,6 +222,14 @@ TRANSLATIONS = {
         "factory_reset": "🗑️ Reset do ustawień fabrycznych",
         "back_settings": "🔙 Powrót do ustawień",
         "choose_crypto": "🪙 Wybierz kryptowalutę:",
+        # Admin buttons
+        "stats": "📊 Statystyki",
+        "activity": "📈 Wykres aktywności użytkowników",
+        "backup_db": "🗄️ Pobierz kopię bazy danych",
+        "diagnostics": "🩺 Diagnostyka systemu",
+        # OCR - transaction
+        "confirm": "✅ Potwierdź",
+        "reject": "❌ Odrzuć",
 
         # ------ Messages ------
         # "access_denied": "Brak dostępu.",
@@ -226,6 +319,82 @@ TRANSLATIONS = {
         "reset_success": "✅ Usunięto {count} transakcji. Twój portfel został wyczyszczony.",
         "reset_success_empty": "✅ Nie było transakcji do usunięcia. Twój portfel został wyczyszczony.",
         "reset_error": "❌ Wystąpił błąd podczas resetowania danych. Twoje dane mogą nie zostać usunięte.",
+
+        # ------ Admin panel ------
+        "admin_title": "🔐 <b>Panel admina</b>\n\n",
+        "admin_example": "Wybierz opcję admina.",
+        # - Statistics
+        "statistics_title": "📊 <b>Statystyki</b>\n\n",
+        "total_users_label": "👥 Łączna liczba użytkowników: {total_users}\n",
+        "users_w_future_label": "🛠️ Użytkownicy, którzy skorzystali z funkcji: {users_used_future}\n",
+        "active_today_label": "📅 Aktywni dzisiaj: {active_today_users}\n",
+        "new_users_today_label": "🆕 Nowi użytkownicy dzisiaj: {new_today}",
+        # - Activity chart
+        "user_activity_title": "📈 <b>Aktywność użytkowników</b> – ostatnie 7 dni\n\n",
+        "user_activity_desc": "🔵 <u>New users</u> - konta, które po raz pierwszy uruchomiły bota danego dnia.\n"
+                              "🟢 <u>Used features</u> - konta, które skorzystały z co najmniej jednej funkcji danego dnia.\n"
+                              "🔴 <u>Start only</u> - konta, które uruchomiły bota, ale nie skorzystały z żadnej funkcji tego dnia.\n\n"
+                              "📊 <i>Dane przedstawiają liczbę unikalnych kont Telegram dziennie.</i>",
+        "active_users_label": "Aktywni użytkownicy",
+        "started_bot_label": "Uruchomiło",
+        "used_futures_label": "Użyli funkcji",
+        "user_activity_period_label": "Aktywność użytkowników – ostatnie 7 dni",
+        "users_label": "Użytkownicy",
+        # - Database backup
+        "db_backup_label": "🗄️Kopia zapasowa bazy danych",
+        "db_backup_error": "❌ Nie udało się utworzyć lub wysłać kopii zapasowej bazy danych.",
+        # - Diagnostics
+        "diagnostics_title": "🩺 <b>Diagnostyka systemu</b>\n\n",
+        "db_integrity_label": "🗄️ Spójność bazy danych: <code>{integrity_status}</code>\n",
+        "registered_users_label": "👥 Zarejestrowani użytkownicy: <code>{total_users}</code>\n",
+        "total_transactions_label": "🧾 Transakcje: <code>{total_transactions}</code>\n",
+        "db_size_label": "💾 Rozmiar bazy danych: <code>{size_mb}</code> MB\n",
+        "last_activ_label": "🕒 Ostatnia aktywność: <code>{last_activity}</code>",
+        "integrity_details_title": "\n\n<b>Szczegóły spójności:</b>\n",
+        # - - Bot logs
+        "show_bot_errors": "📋 Pokaż błędy bota",
+        "back_to_admin": "🔙 Powrót do panelu administratora",
+        "bot_errors_title": "📋 Błędy bota",
+        "no_bot_errors": "✅ Nie znaleziono błędów w logach.",
+        "log_truncated": "<i>Log skrócony.</i>",
+        "page_label": "Strona: {page}/{total_pages}",
+        "back_to_diagnostics": "🔙 Powrót do diagnostyki systemu",
+
+        # OCR / Screenshot transaction confirmation
+        "invalid_confirm_label": "Nieprawidłowe potwierdzenie.",
+        "confirm_expired_warning": "To potwierdzenie wygasło lub zostało już wykonane.",
+        "transaction_rejected": "❌ Transakcja odrzucona.\nNic nie zostało zapisane.",
+        "transaction_not_save": "Nie udało się zapisać transakcji.",
+        # - handle_screenshot
+        "ocr_working_label": "🧐⏳ Odczytywanie danych transakcji z obrazu...",
+        "empty_text_warning": "⚠️ Nie udało się odczytać tekstu.\nSpróbuj przesłać wyraźniejszy zrzut ekranu.",
+        "empty_tx_data_warning": "⚠️ Nie udało się odczytać danych transakcji z obrazu.\nSpróbuj przesłać wyraźny zrzut ekranu ze szczegółami transakcji.",
+        "process_img_warning": "❌ Nie udało się przetworzyć obrazu.\nSpróbuj z innym zrzutem ekranu.",
+        "reading_img_error": "❌ Podczas odczytywania obrazu wystąpił nieoczekiwany błąd.",
+        # - - Couldn't reliably identify
+        "reliably_identity_title": "<b><u>❌📋 Nie udało się zgodnie zidentyfikować wszystkich wymaganych danych transakcji.</u></b>",
+        "check_label": "🚨 Sprawdź:",
+        "tx_type_label": "Typ:",
+        "tx_unit_price_label": "Cena:",
+        "tx_not_recognized_label": "<u>nierozpoznany</u>",
+        "warnings_label": "<b>Ostrzeżenia:</b>",
+        "quantity_placeholder": "ILOŚĆ",
+        "price_placeholder": "CENA",
+        "tx_not_saved_warning": "⚠️ Żadna transakcja nie została zapisana.",
+        "ocr_retry_hint_info": "Spróbuj przesłać wyraźniejszy zrzut ekranu lub skopiuj poniższe polecenie, uzupełnij brakujące wartości i wyślij jako nowa wiadomość:",
+        # - - Data valid
+        "valid_identity_title": "<b>📋 Sprawdź rozpoznaną transakcje:</b>",
+        "proposed_command_label": "Proponowana komenda:",
+        "ocr_confirm_label": "Potwierdź dodanie transakcji, odrzuć ją lub skopiuj powyższe polecenie i edytuj je ręcznie.",
+        # - - OCR parser errors
+        "quantity_ocr_parser_warning": "Nie udało się przetworzyć ilości.",
+        "unit_price_ocr_parser_warning": "Nie udało się przetworzyć ceny.",
+        "not_positive_ocr_parser_warning": "Ilość lub cena nie jest wartością dodatnią.",
+        "tx_type_ocr_parser_warning": "Nie rozpoznano typu transakcji.",
+        "symbol_ocr_parser_warning": "Nie rozpoznano symbolu kryptowaluty.",
+        "invalid_quant_ocr_parser_warning": "Brak lub podano nieprawidłową ilość.",
+        "invalid_u_price_ocr_parser_warning": "Brak lub podano nieprawidłową cenę.",
+        "total_cost_ocr_parser_warning": "Nie udało się obliczyć wartości.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

@@ -1,22 +1,29 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import sqlite3
 import time
+from datetime import datetime, timezone
 from decimal import InvalidOperation, Decimal
 from html import escape
 from io import BytesIO
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
-    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard
+    settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard, diagnostics_keyboard, \
+    errors_keyboard, screenshot_confirmation_keyboard
 from app.translations import translate
+from models.portfolio import Portfolio
+from models.transaction import Transaction
+from services.activity_chart_service import ActivityChartService
 from services.export_service import export_transactions_csv
+from services.logging_service import LoggingService
 
 logger = logging.getLogger(__name__)
 
@@ -44,8 +51,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     #         await update.callback_query.answer("Access denied.", show_alert=True)
     #     return
 
-    # Translate purpose
+    # Translate & activity purpose
     db = context.application.bot_data["database"]
+    # - User activity reg
+    db.register_user_activity(update.effective_user.id, is_start=True)
+    # - User language fetch
     language = db.get_language(update.effective_user.id)
 
     lines = [
@@ -223,6 +233,40 @@ def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, user_id:
     )
 
 
+# Show transaction saved message with details
+def get_transaction_saved_message(transaction: Transaction, portfolio: Portfolio, language: str = "en") -> str:
+    if transaction is None:
+        logger.exception("transaction cannot be None provided to get_transaction_saved_message()")
+        raise ValueError("transaction cannot be None")
+
+    action = (
+        translate(language, 'action_bought')
+        if transaction.transaction_type.value == 'BUY'
+        else translate(language, 'action_sold')
+    )
+    symbol_esc = escape(transaction.symbol)
+    transaction_type = transaction.transaction_type.value
+    transaction_quantity = str(transaction.quantity)
+    icon = "🟢" if transaction_type == "BUY" else "🔴"
+
+    lines = [
+        f"{translate(language, 'transaction_saved', transaction_type=transaction_type, symbol_esc=symbol_esc)}\n",
+        f"• {translate(language, 'type_label')} {icon} {transaction.transaction_type.value}",
+        f"• {action}: {translate(language, 'tx_quantity_for', tx_quantity=transaction_quantity, symbol_esc=symbol_esc)}"
+        f" {transaction.price} USDC",
+        f"• {translate(language, 'total_label')} {transaction.value:,} USDC",
+        "",
+        f"{translate(language, 'actual_portfolio', symbol_esc=symbol_esc)}",
+        f"• {translate(language, 'quantity_label')} {portfolio.quantity} {symbol_esc}",
+        f"• {translate(language, 'average_buy_price')} {portfolio.average_buy_price:,.4f} USDC",
+        f"• {translate(language, 'total_cost')} {portfolio.total_cost:,.2f} USDC",
+    ]
+
+    message = "\n".join(lines)
+
+    return message
+
+
 # -----------------------------------------------------------------
 # --------------------- MENU BUTTONS HANDLERS ---------------------
 # -----------------------------------------------------------------
@@ -249,9 +293,333 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
     user_id = update.effective_user.id
 
-    # Language change purpose
+    # Translate & activity purpose
     db = context.application.bot_data["database"]
-    language = db.get_language(update.effective_user.id)
+    # - User activity reg
+    if query.data != "start":
+        db.register_user_activity(user_id)
+    # - User language fetch
+    language = db.get_language(user_id)
+
+    # ------------------------------------------------------------------
+    # -------- Admin callbacks must be authorized independently --------
+    # ------------------------------------------------------------------
+    if query.data and query.data.startswith("admin:"):
+        admin_id = context.application.bot_data["telegram_user_id"]
+
+        if user_id != admin_id:
+            await query.answer("Access denied.", show_alert=True)
+            return
+
+        await query.answer()
+        reply_markup = admin_keyboard(language)
+
+        # ---- Statistics overview ----
+        if query.data == "admin:stats":
+            admin_id = context.application.bot_data["telegram_user_id"]
+            stats = db.get_user_statistics(admin_ids=(admin_id,))
+
+            message = (
+                f"{translate(language, 'statistics_title')}"
+                f"{translate(language, 'total_users_label', total_users=stats['total_users'])}"
+                f"{translate(language, 'users_w_future_label', users_used_future=stats['users_used_feature'])}"
+                f"{translate(language, 'active_today_label', active_today_users=stats['active_today'])}"
+                f"{translate(language, 'new_users_today_label', new_today=stats['new_today'])}"
+            )
+
+        # ---- Users activity chart ----
+        elif query.data == "admin:activity":
+            admin_id = context.application.bot_data["telegram_user_id"]
+            daily_activity = db.get_daily_activity(days=7, admin_ids=(admin_id,))
+
+            chart_service = context.application.bot_data["activity_chart_service"]
+            chart_bytes = await chart_service.generate_chart(daily_activity)
+
+            if query.message:
+                try:
+                    await query.edit_message_media(
+                        media=InputMediaPhoto(
+                            media=BytesIO(chart_bytes),
+                            caption=(
+                                f"{translate(language, 'user_activity_title')}"
+                                f"{translate(language, 'user_activity_desc')}"
+                            ),
+                            parse_mode="HTML"
+                        ),
+                        reply_markup=admin_keyboard(language),
+                    )
+                except BadRequest as exc:
+                    if "Message is not modified" not in str(exc):
+                        raise
+
+            return
+
+        # ---- Database backup ----
+        elif query.data == "admin:backup_db":
+            backup_service = context.application.bot_data["backup_service"]
+            backup_path = None
+
+            try:
+                backup_path = backup_service.create_backup()
+
+                with backup_path.open("rb") as backup_file:
+                    await query.message.reply_document(
+                        document=backup_file,
+                        filename=f"crypto_tg_bot_backup_{time.strftime('%Y%m%d_%H%M%S')}.db",
+                        caption=translate(language, 'db_backup_label'),
+                    )
+
+            except Exception:
+                logger.exception("Failed to create or send database backup")
+
+                await query.message.reply_text(
+                    translate(language, 'db_backup_error')
+                )
+
+            finally:
+                if backup_path is not None:
+                    backup_path.unlink(missing_ok=True)
+
+            return
+
+        # ---- System diagnostics ----
+        elif query.data == "admin:diagnostics":
+            integrity = db.run_integrity_check()
+            diagnostics = db.get_database_diagnostics()
+
+            # Database file size
+            size_bytes = diagnostics["database_size_bytes"]
+            size_mb = size_bytes / (1024 * 1024)
+
+            # Last activity time parse from ISO
+            raw_last_activity = diagnostics['last_activity']
+
+            if not raw_last_activity:
+                last_activity_str = "-"
+            else:
+                dt = (
+                    raw_last_activity
+                    if isinstance(raw_last_activity, datetime)
+                    else datetime.fromisoformat(str(raw_last_activity))
+                )
+
+                if dt.tzinfo is not None:
+                    dt_utc = dt.astimezone(timezone.utc)
+                    last_activity_str = f"{dt_utc.strftime('%Y-%m-%d %H:%M:%S')} UTC"
+
+                else:
+                    last_activity_str = dt.strftime("%Y-%m-%d %H:%M:%S")
+
+            # DB integrity status
+            integrity_status = (
+                "✅ OK"
+                if integrity["status"] == "ok"
+                else "❌ ERROR"
+            )
+
+            lines = [translate(language, 'diagnostics_title')]
+
+            lines.append(translate(language, 'db_integrity_label', integrity_status=integrity_status))
+            lines.append(translate(language, 'registered_users_label', total_users=diagnostics['total_users']))
+            lines.append(translate(language, 'total_transactions_label', total_transactions=diagnostics['total_transactions']))
+            lines.append(translate(language, 'db_size_label', size_mb=f"{size_mb:.2f}"))
+            lines.append(translate(language, 'last_activ_label', last_activity=escape(last_activity_str)))
+
+            if integrity["status"] != "ok":
+                lines.append(translate(language, 'integrity_details_title'))
+                lines.append(f"<code>{escape(integrity['message'])}</code>")
+
+            message = "\n".join(lines)
+            reply_markup = diagnostics_keyboard(language)
+
+        # - ---- System diagnostics - display bot log errors ----
+        elif query.data.startswith("admin:errors:"):
+            message = f"<b>{escape(translate(language, 'bot_errors_title'))}</b>\n\n"
+
+            try:
+                page = int(query.data.rsplit(":", 1)[1])
+
+                if page < 0:
+                    raise ValueError("Page cannot be negative")
+
+            except ValueError:
+                message += translate(language, "no_bot_errors")
+                reply_markup = diagnostics_keyboard(language)
+
+            else:
+                logging_service = LoggingService()
+                errors, total_pages = logging_service.get_errors_page(page, page_size=1)
+
+                if not errors:
+                    message += translate(language, "no_bot_errors")
+                    reply_markup = diagnostics_keyboard(language)
+
+                else:
+                    # Limit the length of the raw entry
+                    error_text = errors[0]
+                    truncated = len(error_text) > 2500
+                    error_text = error_text[:2500]
+
+                    message += f"<pre>{escape(error_text)}</pre>"
+
+                    if truncated:
+                        message += f"\n\n{translate(language, 'log_truncated')}"
+
+                    message += f"\n\n{translate(language, 'page_label', page=str(page + 1), total_pages=str(total_pages))}"
+                    reply_markup = errors_keyboard(language, page, total_pages)
+
+        # ---- Return to main Admin Panel ----
+        elif query.data == "admin:panel":
+            message = (
+                f"{translate(language, 'admin_title')}"
+                f"{translate(language, 'admin_example')}"
+            )
+            reply_markup = admin_keyboard(language)
+
+        else:
+            message = "Unknown admin option."
+
+        if query.message:
+            if query.message.photo:
+                await query.message.delete()
+
+                await query.message.chat.send_message(
+                    text=message,
+                    parse_mode="HTML",
+                    reply_markup=reply_markup,
+                )
+            else:
+                try:
+                    await query.edit_message_text(
+                        text=message,
+                        parse_mode="HTML",
+                        reply_markup=reply_markup,
+                    )
+                except BadRequest as exc:
+                    if "Message is not modified" not in str(exc):
+                        raise
+
+        return
+
+    # ----------------------------------------------------
+    # -------- SCREENSHOT TRANSACTION CONFIRMATION -------
+    # ----------------------------------------------------
+    if query.data and query.data.startswith("screenshot:"):
+        parts = query.data.split(":")
+        # screenshot:accept/reject:token
+
+        if len(parts) != 3 or parts[1] not in ("accept", "reject"):
+            await query.answer(
+                translate(language, 'invalid_confirm_label'),
+                show_alert=True,
+            )
+            return
+
+        action = parts[1]   # Transaction type, BUY/SELL
+        token = parts[2]    # Token of image transaction (like ID)
+
+        pending = context.user_data.get("pending_screenshot_transaction")
+
+        # Reject expired or already processed buttons
+        if pending is None or pending.get("token") != token:
+            await query.answer(
+                translate(language, 'confirm_expired_warning'),
+                show_alert=True,
+            )
+            return
+
+        # ---- REJECT TRANSACTION ----
+        if action == "reject":
+            context.user_data.pop(
+                "pending_screenshot_transaction",
+                None,
+            )
+
+            await query.answer()
+
+            if query.message:
+                message = translate(language, 'transaction_rejected')
+
+                await query.edit_message_text(
+                    text=message,
+                    parse_mode="HTML",
+                    reply_markup=main_menu_keyboard(language)
+                )
+
+            return
+
+        # ---- ACCEPT TRANSACTION ----
+        # Remove the pending item before saving to prevent
+        #   the same confirmation from being processed twice
+        context.user_data.pop(
+            "pending_screenshot_transaction",
+            None,
+        )
+
+        service = context.application.bot_data["transaction_service"]
+
+        try:
+            # -- BUY --
+            if pending["transaction_type"] == "BUY":
+                transaction = service.add_buy(
+                    user_id,
+                    pending["symbol"],
+                    pending["quantity"],
+                    pending["unit_price"],
+                )
+
+            # -- SELL --
+            elif pending["transaction_type"] == "SELL":
+                transaction = service.add_sell(
+                    user_id,
+                    pending["symbol"],
+                    pending["quantity"],
+                    pending["unit_price"],
+                )
+
+            # -- INCORRECT TYPE --
+            else:
+                raise ValueError("Invalid transaction type.")
+
+            portfolio = service.get_portfolio(user_id, transaction.symbol)
+
+        except (ValueError, sqlite3.Error) as exc:
+            logger.exception(
+                "Could not save screenshot transaction for user %s",
+                user_id,
+            )
+
+            # Restore pending data so the user can retry
+            #   or reject the transaction
+            context.user_data["pending_screenshot_transaction"] = pending
+
+            await query.answer(
+                translate(language, 'transaction_not_save'),
+                show_alert=True,
+            )
+
+            return
+
+        message = get_transaction_saved_message(
+            transaction=transaction,
+            portfolio=portfolio,
+            language=language,
+        )
+
+        await query.answer()
+
+        if query.message:
+            await query.edit_message_text(
+                text=message,
+                parse_mode="HTML",
+                reply_markup=main_menu_keyboard(language),
+            )
+
+        return
+
+    # ----------------------------------------------------
+    # --------------- NORMAL BTNs HANDLING ---------------
+    # ----------------------------------------------------
 
     await query.answer()
     reply_markup = main_menu_keyboard(language)
@@ -632,9 +1000,12 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
 
     user_id = update.effective_user.id
 
-    # Translation purpose
+    # Translation & activity purpose
     db = context.application.bot_data["database"]
-    language = db.get_language(update.effective_user.id)
+    # - User activity
+    db.register_user_activity(user_id)
+    # - Translation
+    language = db.get_language(user_id)
 
     operation = operation.upper()
 
@@ -718,22 +1089,19 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
 
     portfolio = service.get_portfolio(user_id, symbol)
 
-    action = translate(language, 'action_bought') if transaction.transaction_type.value == 'BUY' else translate(language, 'action_sold')
-    symbol_esc = escape(transaction.symbol)
-    transaction_type = transaction.transaction_type.value
-    transaction_quantity = transaction.quantity
+    message = get_transaction_saved_message(
+        transaction=transaction,
+        portfolio=portfolio,
+        language=language,
+    )
+
+    # action = translate(language, 'action_bought') if transaction.transaction_type.value == 'BUY' else translate(language, 'action_sold')
+    # symbol_esc = escape(transaction.symbol)
+    # transaction_type = transaction.transaction_type.value
+    # transaction_quantity = transaction.quantity
 
     await update.message.reply_text(
-        f"{translate(language, 'transaction_saved', transaction_type=transaction_type, symbol_esc=symbol_esc)}\n"
-        f"• {translate(language, 'type_label')} {'🟢' if transaction.transaction_type.value == 'BUY' else '🔴'} {transaction.transaction_type.value}\n"
-        f"• {action}: {translate(language, 'tx_quantity_for', tx_quantity=transaction_quantity, symbol_esc=symbol_esc)}"
-        f" {transaction.price} USDC\n"
-        f"• {translate(language, 'total_label')} {transaction.value} USDC"
-        "\n\n"
-        f"{translate(language, 'actual_portfolio', symbol_esc=symbol_esc)}\n"
-        f"• {translate(language, 'quantity_label')} {portfolio.quantity} {symbol_esc}\n"
-        f"• {translate(language, 'average_buy_price')} {portfolio.average_buy_price:,.4f} USDC\n"
-        f"• {translate(language, 'total_cost')} {portfolio.total_cost:,.2f} USDC\n",
+        message,
         parse_mode="HTML",
         reply_markup=main_menu_keyboard(language)
     )
@@ -791,8 +1159,9 @@ async def portfolio_command(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     user_id = update.effective_user.id
 
-    # Transaltion purpose
+    # Translation & activity purpose
     db = context.application.bot_data["database"]
+    db.register_user_activity(user_id)
     language = db.get_language(user_id)
 
     message = get_portfolio_messages(context, user_id, language)
@@ -818,8 +1187,9 @@ async def history_command(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     #     await update.message.reply_text("Access denied.")
     #     return
 
-    # Translation purpose
+    # Translation & activity purpose
     db = context.application.bot_data["database"]
+    db.register_user_activity(update.effective_user.id)
     language = db.get_language(update.effective_user.id)
 
     message = (
@@ -848,11 +1218,269 @@ async def settings_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     #     await update.message.reply_text("Access denied.")
     #     return
 
-    # Translation purpose
+    # Translation & activity purpose
     db = context.application.bot_data["database"]
+    db.register_user_activity(update.effective_user.id)
     language = db.get_language(update.effective_user.id)
 
     message = translate(language, "settings_title")
     reply_markup = settings_menu_keyboard(language)
 
     await update.message.reply_text(message, parse_mode="HTML", reply_markup=reply_markup)
+
+
+async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if update.effective_user is None:
+        return
+
+    # Admin panel available only in private chats
+    if (
+        update.effective_chat is None
+        or update.effective_chat.type != "private"
+    ):
+        if update.message:
+            await update.message.reply_text(
+                "Please use this bot in a private chat."
+            )
+        return
+
+    # Translation purpose
+    db = context.application.bot_data["database"]
+    language = db.get_language(update.effective_user.id)
+
+    # Verify administrator ID
+    admin_id = context.application.bot_data["telegram_user_id"]
+
+    if update.effective_user.id != admin_id:
+        if update.message:
+            await update.message.reply_text("Access denied.")
+        return
+
+    await update.message.reply_text(
+        f"{translate(language, 'admin_title')}"  # "🔐 <b>Admin panel</b>\n\n"
+        f"{translate(language, 'admin_example')}",  # "Select an administrative option."
+        parse_mode="HTML",
+        reply_markup=admin_keyboard(language),
+    )
+
+
+# Handler for image fetch and process
+async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    message = update.effective_message
+    user = update.effective_user
+
+    if message is None or user is None:
+        return
+
+    # Accept screenshots only in private chats
+    if update.effective_chat is None or update.effective_chat.type != "private":
+        await message.reply_text("Please send transaction screenshots in a private chat.")
+        return
+
+    if not message.photo:
+        await message.reply_text("Please send an image.")
+        return
+
+    # Translation purpose
+    db = context.application.bot_data["database"]
+    language = db.get_language(update.effective_user.id)
+
+    await message.reply_text(
+        translate(language, 'ocr_working_label')
+    )
+    try:
+        # Download the largest available version of the photo
+        photo = message.photo[-1]
+        telegram_file = await context.bot.get_file(photo.file_id)
+        image_data = bytes(await telegram_file.download_as_bytearray())
+
+        ocr_service = context.application.bot_data["ocr_service"]
+        transaction_parser = context.application.bot_data["transaction_parser"]
+
+        # OCR is synchronous so run it in a worker thread
+        text = await asyncio.to_thread(
+            ocr_service.extract_text,
+            image_data,
+        )
+
+        logger.info("OCR raw text: %r", text)
+
+        if not text or not text.strip():
+            await message.reply_text(
+                translate(language, 'empty_text_warning')
+            )
+            return
+
+        result = transaction_parser.parse(text, language=language)
+
+        # Check whether OCR recognized any useful transaction data
+        has_transaction_data = any((
+            result["transaction_type"] in ("BUY", "SELL"),
+            bool(result["symbol"]),
+            result["quantity"] is not None,
+            result["unit_price"] is not None,
+            result["total_cost"] is not None,
+        ))
+
+        if not has_transaction_data:
+            await message.reply_text(
+                translate(language, 'empty_tx_data_warning')
+            )
+            return
+
+    except (ValueError, FileNotFoundError) as exc:
+        logger.warning(
+            "Could not process transaction screenshot: %s",
+            exc,
+        )
+        await message.reply_text(
+            translate(language, 'process_img_warning')
+        )
+        return
+
+    except Exception:
+        logger.exception(
+            "Unexpected error while processing transaction screenshot"
+        )
+        await message.reply_text(
+            translate(language, 'reading_img_error')
+        )
+        return
+
+    # Get data from result object
+    transaction_type = result["transaction_type"]
+    symbol = result["symbol"]
+    quantity = result["quantity"]
+    unit_price = result["unit_price"]
+    total_cost = result["total_cost"]
+    warnings = result["warnings"]
+
+    # --- Data is not valid show message with recognized text
+    valid = (
+        transaction_type in ("BUY", "SELL")
+        and isinstance(symbol, str)
+        and bool(symbol)
+        and isinstance(quantity, Decimal)
+        and quantity > 0
+        and isinstance(unit_price, Decimal)
+        and unit_price > 0
+        and isinstance(total_cost, Decimal)
+        and total_cost > 0
+        and not warnings
+    )
+
+    if not valid:
+        lines = [
+            f"{translate(language, 'reliably_identity_title')}",
+            "",
+            f"{translate(language, 'check_label')}",
+            f"{translate(language, 'tx_type_label')} <b>{transaction_type or translate(language, 'tx_not_recognized_label')}</b>",
+            f"Symbol: <b>{escape(symbol) if symbol else translate(language, 'tx_not_recognized_label')}</b>",
+            f"{translate(language, 'quantity_label')} <b>{quantity if quantity is not None else translate(language, 'tx_not_recognized_label')}</b>",
+            f"{translate(language, 'tx_unit_price_label')} <b>{unit_price if unit_price is not None else translate(language, 'tx_not_recognized_label')}</b>",
+            f"{translate(language, 'value_label')} <b>{total_cost if total_cost is not None else translate(language, 'tx_not_recognized_label')}</b>",
+        ]
+
+        if warnings:
+            lines.extend([
+                "",
+                translate(language, 'warnings_label')
+            ])
+            lines.extend(f"- {warning}" for warning in warnings)
+
+        # Build a command template using all recognized values
+        # Transaction type
+        command_type = (
+            "buy" if transaction_type == "BUY"
+            else "sell" if transaction_type == "SELL"
+            else "buy"
+        )
+
+        # TX Symbol
+        command_symbol = (
+            symbol if isinstance(symbol, str) and symbol
+            else "<SYMBOL>"
+        )
+
+        # TX Quantity
+        command_quantity = (
+            str(quantity) if isinstance(quantity, Decimal) and quantity > 0
+            else f"<{translate(language, 'quantity_placeholder')}>"
+        )
+
+        # TX unit price
+        command_price = (
+            str(unit_price) if isinstance(unit_price, Decimal) and unit_price > 0
+            else f"<{translate(language, 'price_placeholder')}>"
+        )
+
+        command = (
+            f"{command_type} {command_symbol} {command_quantity} {command_price}"
+        )
+
+        lines.extend([
+            "",
+            translate(language, 'tx_not_saved_warning'),
+            translate(language, 'ocr_retry_hint_info'),
+            f"<pre>/{escape(command)}  </pre>",
+            f"\n{'^' * len(command)}",
+        ])
+
+        message_content = "\n".join(lines)
+
+        await message.reply_text(
+            message_content,
+            parse_mode="HTML",
+            reply_markup=fill_command_keyboard(command, language)
+        )
+        return
+
+    # --- Data is valid
+    command = (
+        f"/{'buy' if transaction_type == 'BUY' else 'sell'} "
+        f"{symbol} {quantity} {unit_price}"
+    )
+
+    # Keep the transaction pending; nothing is saved to the database here
+    token = uuid4().hex[:8]
+    context.user_data["pending_screenshot_transaction"] = {
+        "token": token,
+        "transaction_type": transaction_type,
+        "symbol": symbol,
+        "quantity": quantity,
+        "unit_price": unit_price,
+        "total_cost": total_cost,
+    }
+
+    lines = [
+        f"{translate(language, 'valid_identity_title')}",
+        "",
+        f"{translate(language, 'tx_type_label')} <b>{transaction_type}</b>",
+        f"Symbol: <b>{escape(symbol)}</b>",
+        f"{translate(language, 'quantity_label')} <b>{quantity}</b>",
+        f"{translate(language, 'tx_unit_price_label')} <b>{unit_price}</b>",
+        f"{translate(language, 'value_label')} <b>{total_cost:.4f}</b>",
+        "",
+        f"{translate(language, 'proposed_command_label')}",
+        f"<pre>{escape(command)}  </pre>",
+    ]
+
+    if warnings:
+        lines.extend([
+            "",
+            f"{translate(language, 'warnings_label')}"
+        ])
+        lines.extend(f"- {warning}" for warning in warnings)
+
+    lines.extend([
+        "",
+        f"{translate(language, 'ocr_confirm_label')}",
+    ])
+
+    message_content = "\n".join(lines)
+
+    await message.reply_text(
+        message_content,
+        parse_mode="HTML",
+        reply_markup=screenshot_confirmation_keyboard(token, language),
+    )

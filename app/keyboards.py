@@ -255,3 +255,105 @@ def reset_confirmation_keyboard(language: str = "en") -> InlineKeyboardMarkup:
             ),
         ],
     ])
+
+
+# ---- Admin panel ----
+def admin_keyboard(language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "stats"),
+                callback_data="admin:stats",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "activity"),
+                callback_data="admin:activity",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "backup_db"),
+                callback_data="admin:backup_db",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "diagnostics"),
+                callback_data="admin:diagnostics",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "main_menu"),
+                callback_data="start",
+            ),
+        ],
+    ])
+
+
+def diagnostics_keyboard(language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "show_bot_errors"),
+                callback_data="admin:errors:0",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "back_to_admin"),
+                callback_data="admin:panel",
+            ),
+        ],
+    ])
+
+
+def errors_keyboard(language: str, page: int, total_pages: int) -> InlineKeyboardMarkup:
+    keyboard = []
+    navigation_row = []
+
+    if page > 0:
+        navigation_row.append(
+            InlineKeyboardButton(
+                "⬅️",
+                callback_data=f"admin:errors:{page - 1}",
+            )
+        )
+
+    if page + 1 < total_pages:
+        navigation_row.append(
+            InlineKeyboardButton(
+                "➡️",
+                callback_data=f"admin:errors:{page + 1}",
+            )
+        )
+
+    if navigation_row:
+        keyboard.append(navigation_row)
+
+    keyboard.append([
+        InlineKeyboardButton(
+            translate(language, "back_to_diagnostics"),
+            callback_data="admin:diagnostics",
+        )
+    ])
+
+    return InlineKeyboardMarkup(keyboard)
+
+
+# ---- OCR ----
+def screenshot_confirmation_keyboard(token: str, language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "confirm"),
+                callback_data=f"screenshot:accept:{token}",
+            ),
+            InlineKeyboardButton(
+                translate(language, "reject"),
+                callback_data=f"screenshot:reject:{token}",
+            ),
+        ],
+    ])

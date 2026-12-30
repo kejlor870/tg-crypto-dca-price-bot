@@ -37,7 +37,7 @@ def main() -> None:
         )
 
     gemini_rate_limiter = GeminiRateLimiter(
-        max_requests=10,    # 10 requests
+        max_requests=1000,    # 10 requests
         window_seconds=60,  # on 60 seconds
     )
 

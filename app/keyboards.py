@@ -41,8 +41,18 @@ def main_menu_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(keyboard)
 
 
-def fill_command_keyboard(cmd: str, language: str = "en") -> InlineKeyboardMarkup:
+def fill_command_keyboard(cmd: str, language: str = "en", *, ai_btn: bool = False, token: str | None = None) -> InlineKeyboardMarkup:
     keyboard = [
+        *(
+            [[
+                InlineKeyboardButton(
+                    translate(language, "read_with_ai"),
+                    callback_data=f"screenshot:ai:{token}",
+                ),
+            ]]
+            if ai_btn
+            else []
+        ),
         [
             InlineKeyboardButton(
                 translate(language, "main_menu"),
@@ -344,8 +354,18 @@ def errors_keyboard(language: str, page: int, total_pages: int) -> InlineKeyboar
 
 
 # ---- OCR ----
-def screenshot_confirmation_keyboard(token: str, language: str = "en") -> InlineKeyboardMarkup:
+def screenshot_confirmation_keyboard(token: str, language: str = "en", *, ai_btn: bool = False) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([
+        *(
+            [[
+                InlineKeyboardButton(
+                    translate(language, "read_with_ai"),
+                    callback_data=f"screenshot:ai:{token}",
+                ),
+            ]]
+            if ai_btn
+            else []
+        ),
         [
             InlineKeyboardButton(
                 translate(language, "confirm"),
@@ -357,3 +377,37 @@ def screenshot_confirmation_keyboard(token: str, language: str = "en") -> Inline
             ),
         ],
     ])
+
+
+# ---- AI OCR ----
+def screenshot_ai_keyboard(token: str, language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "read_with_ai"),
+                callback_data=f"screenshot:ai:{token}",
+            ),
+        ],
+        [
+            InlineKeyboardButton(
+                translate(language, "main_menu"),
+                callback_data="start",
+            ),
+        ],
+    ])
+
+
+def screenshot_ai_confirmation_keyboard(token: str, language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "ai_accept"),
+                callback_data=f"screenshot:accept:{token}",
+            ),
+            InlineKeyboardButton(
+                translate(language, "ai_reject"),
+                callback_data=f"screenshot:reject:{token}",
+            ),
+        ],
+    ])
+

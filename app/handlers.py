@@ -17,7 +17,7 @@ from telegram.ext import ContextTypes
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
     settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard, diagnostics_keyboard, \
-    errors_keyboard, screenshot_confirmation_keyboard
+    errors_keyboard, screenshot_confirmation_keyboard, screenshot_ai_keyboard, screenshot_ai_confirmation_keyboard
 from app.translations import translate
 from models.portfolio import Portfolio
 from models.transaction import Transaction
@@ -145,7 +145,8 @@ def get_history_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, langua
         lines.append(f"| <i>{transaction.created_at.strftime('%Y-%m-%d %H:%M')}</i>")
         lines.append(f"| {translate(language, 'quantity_label')} <code>{transaction.quantity} {symbol_esc}</code>")
         lines.append(f"| {translate(language, 'price_per_unit')} <code>{transaction.price} USDC</code>")
-        lines.append(f"| {translate(language, 'transaction_value')} {(transaction.quantity * transaction.price):,.2f} USDC")
+        lines.append(
+            f"| {translate(language, 'transaction_value')} {(transaction.quantity * transaction.price):,.2f} USDC")
         lines.append("")
 
     message = "\n".join(lines).rstrip()
@@ -157,7 +158,8 @@ def get_history_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, langua
 
 
 # Sub menus for every coin
-def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, symbol: str, language: str = "en") -> str:
+def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, symbol: str,
+                               language: str = "en") -> str:
     service = context.application.bot_data["transaction_service"]
     transactions = [
         tx
@@ -205,7 +207,8 @@ def get_symbol_history_message(context: ContextTypes.DEFAULT_TYPE, user_id: int,
 
 
 # Show transaction to delete details
-def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, transaction_id: UUID, language: str = "en") -> str | None:
+def get_delete_confirmation_message(context: ContextTypes.DEFAULT_TYPE, user_id: int, transaction_id: UUID,
+                                    language: str = "en") -> str | None:
     service = context.application.bot_data["transaction_service"]
 
     transaction = next(
@@ -421,7 +424,8 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
             lines.append(translate(language, 'db_integrity_label', integrity_status=integrity_status))
             lines.append(translate(language, 'registered_users_label', total_users=diagnostics['total_users']))
-            lines.append(translate(language, 'total_transactions_label', total_transactions=diagnostics['total_transactions']))
+            lines.append(
+                translate(language, 'total_transactions_label', total_transactions=diagnostics['total_transactions']))
             lines.append(translate(language, 'db_size_label', size_mb=f"{size_mb:.2f}"))
             lines.append(translate(language, 'last_activ_label', last_activity=escape(last_activity_str)))
 
@@ -508,15 +512,15 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         parts = query.data.split(":")
         # screenshot:accept/reject:token
 
-        if len(parts) != 3 or parts[1] not in ("accept", "reject"):
+        if len(parts) != 3 or parts[1] not in ("accept", "reject", "ai"):
             await query.answer(
                 translate(language, 'invalid_confirm_label'),
                 show_alert=True,
             )
             return
 
-        action = parts[1]   # Transaction type, BUY/SELL
-        token = parts[2]    # Token of image transaction (like ID)
+        action = parts[1]  # accept / reject / ai
+        token = parts[2]  # Token of image transaction (like ID)
 
         pending = context.user_data.get("pending_screenshot_transaction")
 
@@ -526,6 +530,139 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 translate(language, 'confirm_expired_warning'),
                 show_alert=True,
             )
+            return
+
+        # ---- ANALYZE TRANSACTION WITH AI ----
+        if action == "ai":
+            ai_extractor = context.application.bot_data.get("gemini_extractor")  # Optional access
+            ai_limiter = context.application.bot_data["gemini_rate_limiter"]     # Required access
+
+            ocr_text = pending.get("ocr_text", "")
+
+            # No extractor/apikey -> show AI is unavailable
+            if ai_extractor is None:
+                await query.answer(
+                    translate(language, "ai_unavailable"),
+                    show_alert=True,
+                )
+                return
+
+            # AI could not recognize transaction data
+            if not ocr_text.strip():
+                await query.answer(
+                    translate(language, "ai_recognition_error"),
+                    show_alert=True,
+                )
+                return
+
+            # Prevent repeated clicks while this request is running
+            processing_key = "gemini_processing_token"
+
+            if context.user_data.get(processing_key) == token:
+                await query.answer(
+                    translate(language, "ai_working"),
+                    show_alert=True,
+                )
+                return
+
+            # Rate limiting request per user
+            await ai_limiter.cleanup()  # Clean up expired records
+            limit_result = await ai_limiter.acquire(user_id)
+
+            if not limit_result.allowed:
+                await query.answer(
+                    translate(language, "ai_rate_limit", retry_after=limit_result.retry_after_seconds),
+                    show_alert=True,
+                )
+                return
+
+            context.user_data[processing_key] = token
+            await query.answer(
+                translate(language, "ai_working")
+            )
+
+            # Ask AI for JSON type (dict here) result
+            try:
+                ai_result = await asyncio.to_thread(
+                    ai_extractor.extract,
+                    ocr_text,
+                )
+
+                ai_type = ai_result["transaction_type"]
+                ai_symbol = ai_result["symbol"]
+                ai_quantity = ai_result["quantity"]
+                ai_price = ai_result["unit_price"]
+                ai_total = ai_result["total_cost"]
+
+                ai_valid = (
+                    ai_type in ("BUY", "SELL")
+                    and bool(ai_symbol)
+                    and isinstance(ai_quantity, Decimal)
+                    and ai_quantity > 0
+                    and isinstance(ai_price, Decimal)
+                    and ai_price > 0
+                    and isinstance(ai_total, Decimal)
+                    and ai_total > 0
+                )
+
+                lines = [
+                    translate(language, "ai_result_title"),
+                    "",
+                    f"{translate(language, 'tx_type_label')} "
+                    f"<b>{escape(ai_type or translate(language, 'tx_not_recognized_label'))}</b>",
+                    f"Symbol: <b>{escape(ai_symbol) if ai_symbol else translate(language, 'tx_not_recognized_label')}</b>",
+                    f"{translate(language, 'quantity_label')} "
+                    f"<b>{ai_quantity if ai_quantity is not None else translate(language, 'tx_not_recognized_label')}</b>",
+                    f"{translate(language, 'tx_unit_price_label')} "
+                    f"<b>{ai_price if ai_price is not None else translate(language, 'tx_not_recognized_label')}</b>",
+                    f"{translate(language, 'value_label')} "
+                    f"<b>{ai_total if ai_total is not None else translate(language, 'tx_not_recognized_label')}</b>",
+                    "",
+                    # Statement for valid and invalid data to check
+                    translate(language, "ai_confirm_label")
+                    if ai_valid
+                    else translate(language, "ai_missing_fields"),
+                ]
+
+                message = "\n".join(lines)
+
+                # Preserve the OCR text and token for the confirmation
+                #   and update tx details
+                pending.update({
+                    "transaction_type": ai_type,
+                    "symbol": ai_symbol,
+                    "quantity": ai_quantity,
+                    "unit_price": ai_price,
+                    "total_cost": ai_total,
+                })
+
+                if query.message:
+                    await query.edit_message_text(
+                        text=message,
+                        parse_mode="HTML",
+                        reply_markup=(
+                            screenshot_ai_confirmation_keyboard(token, language)
+                            if ai_valid
+                            else screenshot_ai_keyboard(token, language)
+                        ),
+                    )
+
+            except Exception:
+                logger.exception(
+                    "Gemini transaction extraction failed for user %s",
+                    user_id,
+                )
+
+                if query.message:
+                    await query.edit_message_text(
+                        text=translate(language, "ai_recognition_error"),
+                        reply_markup=screenshot_ai_keyboard(token, language),
+                    )
+
+            finally:
+                if context.user_data.get(processing_key) == token:
+                    context.user_data.pop(processing_key, None)
+
             return
 
         # ---- REJECT TRANSACTION ----
@@ -796,7 +933,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             f"{translate(language, 'current_language', curr_language=current_language_name)}\n\n"
         )
 
-        reply_markup=language_menu_keyboard(language)
+        reply_markup = language_menu_keyboard(language)
 
     # ---- LANGUAGE SELECTION in SETTINGS----
     elif query.data in ("language:pl", "language:en"):
@@ -825,7 +962,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     # ---- BACKUP in SETTINGS ----
     elif query.data == "settings_backup":
         # -- Cooldown between backups --
-        cooldown = 10   # s
+        cooldown = 10  # s
         now = time.monotonic()
 
         last_export = context.user_data.get("last_csv_export", 0)
@@ -848,7 +985,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         all_transactions_count = len(services.get_all_transactions(user_id))
 
         if all_transactions_count <= 0:
-            message = translate(language, "backup_empty")   # "❌📦 No data to export.\nAdd the first transaction first."
+            message = translate(language, "backup_empty")  # "❌📦 No data to export.\nAdd the first transaction first."
 
             reply_markup = fill_command_keyboard("buy", language)
 
@@ -892,7 +1029,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         except (sqlite3.Error, ValueError):
             logger.exception("Could not export transaction history")
             context.user_data.pop("last_csv_export", None)
-            message = translate(language, 'backup_error')   # "❌ Could not export transaction history."
+            message = translate(language, 'backup_error')  # "❌ Could not export transaction history."
 
     # ---- FACTORY RESET: ASK FOR CONFIRMATION ----
     elif query.data == "settings_reset":
@@ -938,18 +1075,18 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if query.message:
         if (
                 query.data in (
-                    "history_last",
-                    "history_full",
-                    "history_back",
-                    "history_delete_menu",
-                    "settings",
-                    "settings_language",
-                    "language:pl",
-                    "language:en",
-                    "settings_reset",
-                    "confirm_reset",
-                    "cancel_reset",
-                )
+                "history_last",
+                "history_full",
+                "history_back",
+                "history_delete_menu",
+                "settings",
+                "settings_language",
+                "language:pl",
+                "language:en",
+                "settings_reset",
+                "confirm_reset",
+                "cancel_reset",
+        )
                 or query.data.startswith("history_symbol:")
                 or query.data.startswith("delete_tx:")
                 or query.data.startswith("confirm_delete:")
@@ -1235,8 +1372,8 @@ async def admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
     # Admin panel available only in private chats
     if (
-        update.effective_chat is None
-        or update.effective_chat.type != "private"
+            update.effective_chat is None
+            or update.effective_chat.type != "private"
     ):
         if update.message:
             await update.message.reply_text(
@@ -1323,9 +1460,23 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         ))
 
         if not has_transaction_data:
+            token = uuid4().hex[:8]
+            context.user_data["pending_screenshot_transaction"] = {
+                "token": token,
+                "ocr_text": text,
+                "transaction_type": "",
+                "symbol": "",
+                "quantity": None,
+                "unit_price": None,
+                "total_cost": None,
+            }
+
+            # Ask for AI OCR or Main menu
             await message.reply_text(
-                translate(language, 'empty_tx_data_warning')
+                translate(language, "empty_tx_data_warning"),
+                reply_markup=screenshot_ai_keyboard(token, language),
             )
+
             return
 
     except (ValueError, FileNotFoundError) as exc:
@@ -1357,16 +1508,16 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
     # --- Data is not valid show message with recognized text
     valid = (
-        transaction_type in ("BUY", "SELL")
-        and isinstance(symbol, str)
-        and bool(symbol)
-        and isinstance(quantity, Decimal)
-        and quantity > 0
-        and isinstance(unit_price, Decimal)
-        and unit_price > 0
-        and isinstance(total_cost, Decimal)
-        and total_cost > 0
-        and not warnings
+            transaction_type in ("BUY", "SELL")
+            and isinstance(symbol, str)
+            and bool(symbol)
+            and isinstance(quantity, Decimal)
+            and quantity > 0
+            and isinstance(unit_price, Decimal)
+            and unit_price > 0
+            and isinstance(total_cost, Decimal)
+            and total_cost > 0
+            and not warnings
     )
 
     if not valid:
@@ -1428,10 +1579,22 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
         message_content = "\n".join(lines)
 
+        # For AI parsing
+        token = uuid4().hex[:8]
+        context.user_data["pending_screenshot_transaction"] = {
+            "token": token,
+            "ocr_text": text,
+            "transaction_type": transaction_type,
+            "symbol": symbol,
+            "quantity": quantity,
+            "unit_price": unit_price,
+            "total_cost": total_cost,
+        }
+
         await message.reply_text(
             message_content,
             parse_mode="HTML",
-            reply_markup=fill_command_keyboard(command, language)
+            reply_markup=fill_command_keyboard(command, language, ai_btn=True, token=token)
         )
         return
 
@@ -1445,6 +1608,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     token = uuid4().hex[:8]
     context.user_data["pending_screenshot_transaction"] = {
         "token": token,
+        "ocr_text": text,
         "transaction_type": transaction_type,
         "symbol": symbol,
         "quantity": quantity,
@@ -1482,5 +1646,5 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     await message.reply_text(
         message_content,
         parse_mode="HTML",
-        reply_markup=screenshot_confirmation_keyboard(token, language),
+        reply_markup=screenshot_confirmation_keyboard(token, language, ai_btn=True),
     )

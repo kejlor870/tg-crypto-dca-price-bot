@@ -27,7 +27,7 @@ def load_config() -> Config:
     gemini_api_key = os.getenv("GEMINI_API_KEY")
     gemini_model = os.getenv(
         "GEMINI_MODEL",
-        "gemini-2.5-flash-lite",
+        "gemini-3.5-flash-lite",
     ).strip()
 
     if not token or not token.strip():

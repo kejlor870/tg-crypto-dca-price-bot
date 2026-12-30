@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from google import genai
 from google.genai import types
 
+logger = logging.getLogger(__name__)
 
 # Extract transaction fields from OCR text using Gemini
 class GeminiTransactionExtractor:

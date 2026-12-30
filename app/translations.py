@@ -200,18 +200,25 @@ TRANSLATIONS = {
         "ai_working": "🤖⏳ Analyzing transaction data with AI...",
         "ai_result_title": "<b>🤖 AI transaction proposal:</b>",
         "ai_confirm_label": "Check the proposed values carefully. Confirm to save the transaction or reject it.",
+        # 400
         "ai_recognition_error": "❌ AI could not reliably recognize the transaction. Please check the screenshot or enter the values manually.",
         "ai_rate_limit": "⏳ AI request limit reached. Please try again in {retry_after} seconds.",
         "ai_unavailable": "⚠️ AI recognition is currently unavailable.",
         "ai_accept": "✅ Accept AI proposal",
         "ai_reject": "❌ Reject AI proposal",
         "ai_missing_fields": "⚠️ AI could not identify all required fields. No transaction was saved.",
+        # 503, 429
         "ai_high_demand": (
             "⏳ AI service is currently experiencing high demand. \n"
             "Please try again in a little while. No transaction was saved."
         ),
+        # 504
         "ai_timeout": "⚠️ AI is taking too long to respond. Please try again.",
         "ai_fill_command_hint": "You can use the button below to fill in the command manually and add the transaction.",
+        # 500, 502
+        "ai_server_error": "⚠️ The AI service failed. Please try again in a moment. No transaction was saved.",
+        # 404
+        "ai_model_error": "⚠️ AI is unavailable because the configured model was not found. No transaction was saved.",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -417,18 +424,25 @@ TRANSLATIONS = {
         "ai_working": "🤖⏳ AI analizuje dane transakcji...",
         "ai_result_title": "<b>🤖 Propozycja transakcji od AI:</b>",
         "ai_confirm_label": "Dokładnie sprawdź proponowane wartości. Potwierdź, aby zapisać transakcję, lub ją odrzuć.",
+        # 400
         "ai_recognition_error": "❌ AI nie rozpoznało wiarygodnie transakcji. Sprawdź zrzut ekranu lub wprowadź wartości ręcznie.",
         "ai_rate_limit": "⏳ Osiągnięto limit zapytań do AI. Spróbuj ponownie za {retry_after} s.",
         "ai_unavailable": "⚠️ Rozpoznawanie AI jest obecnie niedostępne.",
         "ai_accept": "✅ Zaakceptuj propozycję AI",
         "ai_reject": "❌ Odrzuć propozycję AI",
         "ai_missing_fields": "⚠️ AI nie rozpoznało wszystkich wymaganych pól. Żadna transakcja nie została zapisana.",
+        # 503, 429
         "ai_high_demand": (
             "⏳ Usługa AI jest obecnie przeciążona. \n"
             "Spróbuj ponownie za chwilę. Transakcja nie została zapisana."
         ),
+        # 504
         "ai_timeout": "⚠️ AI zbyt długo nie odpowiada. Spróbuj ponownie za chwilę.",
         "ai_fill_command_hint": "Możesz użyć przycisku poniżej, aby ręcznie uzupełnić komendę i dodać transakcję.",
+        # 500, 502
+        "ai_server_error": "⚠️ Usługa AI nie odpowiedziała poprawnie. Spróbuj ponownie za chwilę. Transakcja nie została zapisana.",
+        # 404
+        "ai_model_error": "⚠️ AI jest niedostępne, bo ustawiony model nie istnieje. Transakcja nie została zapisana.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

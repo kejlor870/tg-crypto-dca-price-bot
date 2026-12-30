@@ -11,7 +11,7 @@ from io import BytesIO
 from uuid import UUID, uuid4
 
 import httpx
-from google.genai.errors import ServerError
+from google.genai.errors import ServerError, ClientError
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram.error import BadRequest
 from telegram.ext import ContextTypes
@@ -727,29 +727,75 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                         ),
                     )
 
-            # API high demand code error message
+            # ServerError exceptions response messages
             except ServerError as exc:
-                logger.exception(
-                    "Gemini server error for user %s",
-                    user_id,
-                )
-
                 status_code = (
                     getattr(exc, "code", None)
                     or getattr(exc, "status_code", None)
                 )
 
-                if status_code == 503:
-                    error_message = translate(language, "ai_high_demand")
+                logger.exception(
+                    "Gemini server error %s for user %s",
+                    status_code,
+                    user_id,
+                )
 
-                    if query.message:
-                        await query.edit_message_text(
-                            text=error_message,
-                            reply_markup=screenshot_ai_keyboard(token, language),
-                        )
+                message_key = {
+                    500: "ai_server_error",
+                    502: "ai_server_error",
+                    503: "ai_high_demand",
+                    504: "ai_timeout",
+                }.get(status_code, "ai_server_error")
+
+                if query.message:
+                    await query.edit_message_text(
+                        text=translate(language, message_key),
+                        reply_markup=screenshot_ai_keyboard(token, language),
+                    )
+
+            # ClientError exceptions response messages
+            except ClientError as exc:
+                status_code = (
+                    getattr(exc, "code", None)
+                    or getattr(exc, "status_code", None)
+                )
+
+                if status_code in (401, 403):
+                    logger.error(
+                        "Gemini rejected the API key for user %s: HTTP %s, response: %s",
+                        user_id,
+                        status_code,
+                        exc,
+                    )
+
+                    message_key = "ai_unavailable"
+                    can_retry = False
 
                 else:
-                    raise
+                    logger.warning(
+                        "Gemini client error %s for user %s: %s",
+                        status_code,
+                        user_id,
+                        exc,
+                    )
+
+                    message_key = {
+                        400: "ai_recognition_error",
+                        404: "ai_model_error",
+                        429: "ai_high_demand",
+                    }.get(status_code, "ai_recognition_error")
+
+                    can_retry = status_code != 404
+
+                if query.message:
+                    await query.edit_message_text(
+                        text=translate(language, message_key),
+                        reply_markup=(
+                            screenshot_ai_keyboard(token, language)
+                            if can_retry
+                            else back_to_menu_keyboard(language)
+                        )
+                    )
 
             # Timeout AI response error
             except httpx.TimeoutException:
@@ -762,7 +808,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
                 await query.edit_message_text(
                     text=error_message,
-                    reply_markup=back_to_menu_keyboard(language),
+                    reply_markup=screenshot_ai_keyboard(token, language),
                 )
 
             # Other AI errors

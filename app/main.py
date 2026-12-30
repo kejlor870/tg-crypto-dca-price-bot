@@ -11,6 +11,8 @@ from database.database import Database
 from database.transaction_repository import TransactionRepository
 from services.activity_chart_service import ActivityChartService
 from services.backup_service import BackupService
+from services.gemini_rate_limiter import GeminiRateLimiter
+from services.gemini_transaction_extractor import GeminiTransactionExtractor
 from services.logging_service import LoggingService
 from services.ocr_service import OCRService
 from services.transaction_parser import TransactionParser
@@ -24,6 +26,20 @@ def main() -> None:
     logger.info("Starting Telegram bot")
 
     config = load_config()
+
+    # Implementing Gemini AI
+    gemini_extractor = None
+
+    if config.gemini_api_key:
+        gemini_extractor = GeminiTransactionExtractor(
+            api_key=config.gemini_api_key,
+            model=config.gemini_model,
+        )
+
+    gemini_rate_limiter = GeminiRateLimiter(
+        max_requests=10,    # 10 requests
+        window_seconds=60,  # on 60 seconds
+    )
 
     # Create folder for database if it not exists
     config.database_path.parent.mkdir(
@@ -68,6 +84,8 @@ def main() -> None:
         application.bot_data["backup_service"] = BackupService(config.database_path)
         application.bot_data["ocr_service"] = OCRService()
         application.bot_data["transaction_parser"] = TransactionParser()
+        application.bot_data["gemini_extractor"] = gemini_extractor
+        application.bot_data["gemini_rate_limiter"] = gemini_rate_limiter
 
         application.add_handler(CommandHandler("start", start))
         application.add_handler(CommandHandler("buy", buy_command))

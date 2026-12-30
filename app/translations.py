@@ -195,6 +195,17 @@ TRANSLATIONS = {
         "invalid_quant_ocr_parser_warning": "Quantity missing or invalid.",
         "invalid_u_price_ocr_parser_warning": "Unit price missing or invalid.",
         "total_cost_ocr_parser_warning": "Total cost could not be calculated.",
+        # Gemini AI - transaction extraction
+        "read_with_ai": "🤖 Read with AI",
+        "ai_working": "🤖⏳ Analyzing transaction data with AI...",
+        "ai_result_title": "<b>🤖 AI transaction proposal:</b>",
+        "ai_confirm_label": "Check the proposed values carefully. Confirm to save the transaction or reject it.",
+        "ai_recognition_error": "❌ AI could not reliably recognize the transaction. Please check the screenshot or enter the values manually.",
+        "ai_rate_limit": "⏳ AI request limit reached. Please try again in {retry_after} seconds.",
+        "ai_unavailable": "⚠️ AI recognition is currently unavailable.",
+        "ai_accept": "✅ Accept AI proposal",
+        "ai_reject": "❌ Reject AI proposal",
+        "ai_missing_fields": "⚠️ AI could not identify all required fields. No transaction was saved.",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -395,6 +406,17 @@ TRANSLATIONS = {
         "invalid_quant_ocr_parser_warning": "Brak lub podano nieprawidłową ilość.",
         "invalid_u_price_ocr_parser_warning": "Brak lub podano nieprawidłową cenę.",
         "total_cost_ocr_parser_warning": "Nie udało się obliczyć wartości.",
+        # Gemini AI - transaction extraction
+        "read_with_ai": "🤖 Odczytaj z AI",
+        "ai_working": "🤖⏳ AI analizuje dane transakcji...",
+        "ai_result_title": "<b>🤖 Propozycja transakcji od AI:</b>",
+        "ai_confirm_label": "Dokładnie sprawdź proponowane wartości. Potwierdź, aby zapisać transakcję, lub ją odrzuć.",
+        "ai_recognition_error": "❌ AI nie rozpoznało wiarygodnie transakcji. Sprawdź zrzut ekranu lub wprowadź wartości ręcznie.",
+        "ai_rate_limit": "⏳ Osiągnięto limit zapytań do AI. Spróbuj ponownie za {retry_after} s.",
+        "ai_unavailable": "⚠️ Rozpoznawanie AI jest obecnie niedostępne.",
+        "ai_accept": "✅ Zaakceptuj propozycję AI",
+        "ai_reject": "❌ Odrzuć propozycję AI",
+        "ai_missing_fields": "⚠️ AI nie rozpoznało wszystkich wymaganych pól. Żadna transakcja nie została zapisana.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

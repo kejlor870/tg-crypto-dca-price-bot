@@ -41,6 +41,17 @@ def main_menu_keyboard(language: str = "en") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(keyboard)
 
 
+def back_to_menu_keyboard(language: str = "en") -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton(
+                translate(language, "main_menu"),
+                callback_data="start",
+            )
+        ],
+    ])
+
+
 def fill_command_keyboard(cmd: str, language: str = "en", *, ai_btn: bool = False, token: str | None = None) -> InlineKeyboardMarkup:
     keyboard = [
         *(

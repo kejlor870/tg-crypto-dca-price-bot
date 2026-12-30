@@ -51,7 +51,7 @@ class GeminiTransactionExtractor:
                     "properties": {
                         "transaction_type": {
                             "type": "STRING",
-                            "enum": ["BUY", "SELL"],
+                            "enum": ["BUY", "SELL", "NONE"],
                         },
                         "symbol": {"type": "STRING"},
                         "quantity": {"type": "STRING"},
@@ -98,7 +98,7 @@ class GeminiTransactionExtractor:
         Do not invent missing values or guess uncertain numbers.
         Do not confuse the order price with the executed price.
         Return:
-        - transaction_type: BUY or SELL
+        - transaction_type: BUY or SELL or NONE
         - symbol: cryptocurrency symbol, without the quote currency
         - quantity: executed cryptocurrency quantity as a decimal string
         - unit_price: executed price per unit as a decimal string
@@ -125,7 +125,7 @@ class GeminiTransactionExtractor:
         transaction_type = data["transaction_type"]
         symbol = data["symbol"]
 
-        if transaction_type not in ("BUY", "SELL", ""):
+        if transaction_type not in ("BUY", "SELL", "NONE"):
             raise ValueError("Invalid transaction type returned by AI.")
 
         if not isinstance(symbol, str):

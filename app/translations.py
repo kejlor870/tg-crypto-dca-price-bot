@@ -210,7 +210,8 @@ TRANSLATIONS = {
             "⏳ AI service is currently experiencing high demand. \n"
             "Please try again in a little while. No transaction was saved."
         ),
-        "ai_timeout": "AI is taking too long to respond. Please try again.",
+        "ai_timeout": "⚠️ AI is taking too long to respond. Please try again.",
+        "ai_fill_command_hint": "You can use the button below to fill in the command manually and add the transaction.",
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -426,7 +427,8 @@ TRANSLATIONS = {
             "⏳ Usługa AI jest obecnie przeciążona. \n"
             "Spróbuj ponownie za chwilę. Transakcja nie została zapisana."
         ),
-        "ai_timeout": "AI zbyt długo nie odpowiada. Spróbuj ponownie za chwilę.",
+        "ai_timeout": "⚠️ AI zbyt długo nie odpowiada. Spróbuj ponownie za chwilę.",
+        "ai_fill_command_hint": "Możesz użyć przycisku poniżej, aby ręcznie uzupełnić komendę i dodać transakcję.",
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

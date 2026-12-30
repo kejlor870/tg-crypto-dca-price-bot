@@ -19,7 +19,8 @@ from telegram.ext import ContextTypes
 from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_menu_keyboard, history_back_keyboard, \
     history_symbols_keyboard, history_transactions_keyboard, delete_confirmation_keyboard, history_last_keyboard, \
     settings_menu_keyboard, language_menu_keyboard, reset_confirmation_keyboard, admin_keyboard, diagnostics_keyboard, \
-    errors_keyboard, screenshot_confirmation_keyboard, screenshot_ai_keyboard, screenshot_ai_confirmation_keyboard
+    errors_keyboard, screenshot_confirmation_keyboard, screenshot_ai_keyboard, screenshot_ai_confirmation_keyboard, \
+    back_to_menu_keyboard
 from app.translations import translate
 from models.portfolio import Portfolio
 from models.transaction import Transaction
@@ -603,6 +604,28 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 ai_price = ai_result["unit_price"]
                 ai_total = ai_result["total_cost"]
 
+                # Check whether AI recognized any useful transaction data
+                has_recognized_data = (
+                    bool(ai_symbol.strip())
+                    or (
+                        isinstance(ai_quantity, Decimal)
+                        and ai_quantity > 0
+                    )
+                    or (
+                        isinstance(ai_price, Decimal)
+                        and ai_price > 0
+                    )
+                )
+
+                # Show a recognition error only if AI found no data at all
+                if ai_type == "NONE" and not has_recognized_data:
+                    if query.message:
+                        await query.edit_message_text(
+                            text=translate(language, "ai_recognition_error"),
+                            reply_markup=back_to_menu_keyboard(language),
+                        )
+                    return
+
                 ai_valid = (
                     ai_type in ("BUY", "SELL")
                     and bool(ai_symbol)
@@ -614,11 +637,42 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                     and ai_total > 0
                 )
 
+                # Build a command template using all recognized values
+                command_type = (
+                    "buy" if ai_type == "BUY"
+                    else "sell" if ai_type == "SELL"
+                    else None
+                )
+
+                command_symbol = (
+                    ai_symbol if ai_symbol
+                    else "<SYMBOL>"
+                )
+
+                command_quantity = (
+                    str(ai_quantity)
+                    if isinstance(ai_quantity, Decimal) and ai_quantity > 0
+                    else f"<{translate(language, 'quantity_placeholder')}>"
+                )
+
+                command_price = (
+                    str(ai_price)
+                    if isinstance(ai_price, Decimal) and ai_price > 0
+                    else f"<{translate(language, 'price_placeholder')}>"
+                )
+
+                command = (
+                    f"{command_type} {command_symbol} "
+                    f"{command_quantity} {command_price}"
+                    if command_type
+                    else None
+                )
+
                 lines = [
                     translate(language, "ai_result_title"),
                     "",
                     f"{translate(language, 'tx_type_label')} "
-                    f"<b>{escape(ai_type or translate(language, 'tx_not_recognized_label'))}</b>",
+                    f"<b>{escape(ai_type) if ai_type in ('BUY', 'SELL') else translate(language, 'tx_not_recognized_label')}</b>",
                     f"Symbol: <b>{escape(ai_symbol) if ai_symbol else translate(language, 'tx_not_recognized_label')}</b>",
                     f"{translate(language, 'quantity_label')} "
                     f"<b>{ai_quantity if ai_quantity is not None else translate(language, 'tx_not_recognized_label')}</b>",
@@ -628,9 +682,22 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                     f"<b>{f'{ai_total:,.6f}' if ai_total is not None else translate(language, 'tx_not_recognized_label')}</b>",
                     "",
                     # Statement for valid and invalid data to check
-                    translate(language, "ai_confirm_label")
-                    if ai_valid
-                    else translate(language, "ai_missing_fields"),
+                    (
+                        translate(language, "ai_confirm_label")
+                        if ai_valid
+                        else translate(language, "ai_missing_fields")
+                    ),
+                    # Statement for fill command if tx_type exists
+                    *(
+                        [
+                            "",
+                            translate(language, "ai_fill_command_hint"),
+                            f"<pre>/{escape(command)}  </pre>",
+                            f"\n{'^' * len(command)}",
+                        ]
+                        if command and not ai_valid
+                        else []
+                    ),
                 ]
 
                 message = "\n".join(lines)
@@ -652,7 +719,11 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                         reply_markup=(
                             screenshot_ai_confirmation_keyboard(token, language)
                             if ai_valid
-                            else screenshot_ai_keyboard(token, language)
+                            else (
+                                fill_command_keyboard(command, language, ai_btn=False)
+                                if command
+                                else back_to_menu_keyboard(language)
+                            )
                         ),
                     )
 
@@ -689,7 +760,10 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
                 error_message = translate(language, "ai_timeout")
 
-                await query.edit_message_text(error_message)
+                await query.edit_message_text(
+                    text=error_message,
+                    reply_markup=back_to_menu_keyboard(language),
+                )
 
             # Other AI errors
             except Exception:
@@ -701,7 +775,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 if query.message:
                     await query.edit_message_text(
                         text=translate(language, "ai_recognition_error"),
-                        reply_markup=main_menu_keyboard(language)
+                        reply_markup=back_to_menu_keyboard(language)
                     )
 
             finally:

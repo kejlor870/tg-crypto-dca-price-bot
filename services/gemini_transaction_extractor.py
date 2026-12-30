@@ -64,6 +64,11 @@ class GeminiTransactionExtractor:
 
         response_text = response.text
 
+        logger.info(
+            "Gemini raw response: %r",
+            response.text,
+        )
+
         if not response_text:
             raise ValueError("AI returned an empty response.")
 

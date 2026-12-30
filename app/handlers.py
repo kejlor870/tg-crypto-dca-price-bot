@@ -616,7 +616,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                     f"{translate(language, 'tx_unit_price_label')} "
                     f"<b>{ai_price if ai_price is not None else translate(language, 'tx_not_recognized_label')}</b>",
                     f"{translate(language, 'value_label')} "
-                    f"<b>{ai_total if ai_total is not None else translate(language, 'tx_not_recognized_label')}</b>",
+                    f"<b>{f'{ai_total:,.6f}' if ai_total is not None else translate(language, 'tx_not_recognized_label')}</b>",
                     "",
                     # Statement for valid and invalid data to check
                     translate(language, "ai_confirm_label")
@@ -656,7 +656,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 if query.message:
                     await query.edit_message_text(
                         text=translate(language, "ai_recognition_error"),
-                        reply_markup=screenshot_ai_keyboard(token, language),
+                        reply_markup=main_menu_keyboard(language)
                     )
 
             finally:
@@ -1529,7 +1529,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             f"Symbol: <b>{escape(symbol) if symbol else translate(language, 'tx_not_recognized_label')}</b>",
             f"{translate(language, 'quantity_label')} <b>{quantity if quantity is not None else translate(language, 'tx_not_recognized_label')}</b>",
             f"{translate(language, 'tx_unit_price_label')} <b>{unit_price if unit_price is not None else translate(language, 'tx_not_recognized_label')}</b>",
-            f"{translate(language, 'value_label')} <b>{total_cost if total_cost is not None else translate(language, 'tx_not_recognized_label')}</b>",
+            f"{translate(language, 'value_label')} <b>{f'{total_cost:,.6f}' if total_cost is not None else translate(language, 'tx_not_recognized_label')}</b>",
         ]
 
         if warnings:
@@ -1623,7 +1623,7 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         f"Symbol: <b>{escape(symbol)}</b>",
         f"{translate(language, 'quantity_label')} <b>{quantity}</b>",
         f"{translate(language, 'tx_unit_price_label')} <b>{unit_price}</b>",
-        f"{translate(language, 'value_label')} <b>{total_cost:.4f}</b>",
+        f"{translate(language, 'value_label')} <b>{total_cost:.6f}</b>",
         "",
         f"{translate(language, 'proposed_command_label')}",
         f"<pre>{escape(command)}  </pre>",

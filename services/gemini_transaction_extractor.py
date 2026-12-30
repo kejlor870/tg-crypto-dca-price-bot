@@ -10,6 +10,7 @@ from google.genai import types
 
 logger = logging.getLogger(__name__)
 
+
 # Extract transaction fields from OCR text using Gemini
 class GeminiTransactionExtractor:
     REQUIRED_FIELDS = {
@@ -30,7 +31,7 @@ class GeminiTransactionExtractor:
         self._client = genai.Client(
             api_key=api_key.strip(),
             http_options=types.HttpOptions(
-                timeout=45_000,     # 45s
+                timeout=40_000,     # 40s
             ),
         )
 

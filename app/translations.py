@@ -206,6 +206,10 @@ TRANSLATIONS = {
         "ai_accept": "✅ Accept AI proposal",
         "ai_reject": "❌ Reject AI proposal",
         "ai_missing_fields": "⚠️ AI could not identify all required fields. No transaction was saved.",
+        "ai_high_demand": (
+            "⏳ AI service is currently experiencing high demand. \n"
+            "Please try again in a little while. No transaction was saved."
+        ),
 
         # ------ Others ------
         "unknown_option": "Unknown option.",
@@ -417,6 +421,10 @@ TRANSLATIONS = {
         "ai_accept": "✅ Zaakceptuj propozycję AI",
         "ai_reject": "❌ Odrzuć propozycję AI",
         "ai_missing_fields": "⚠️ AI nie rozpoznało wszystkich wymaganych pól. Żadna transakcja nie została zapisana.",
+        "ai_high_demand": (
+            "⏳ Usługa AI jest obecnie przeciążona. \n"
+            "Spróbuj ponownie za chwilę. Transakcja nie została zapisana."
+        ),
 
         # ------ Others ------
         "unknown_option": "Nieznana opcja.",

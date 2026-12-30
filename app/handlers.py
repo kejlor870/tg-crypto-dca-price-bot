@@ -10,6 +10,7 @@ from html import escape
 from io import BytesIO
 from uuid import UUID, uuid4
 
+from google.genai.errors import ServerError
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram.error import BadRequest
 from telegram.ext import ContextTypes
@@ -558,6 +559,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             # Prevent repeated clicks while this request is running
             processing_key = "gemini_processing_token"
 
+            # Show tg alert that AI is working when repeated clicks
             if context.user_data.get(processing_key) == token:
                 await query.answer(
                     translate(language, "ai_working"),
@@ -577,9 +579,15 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 return
 
             context.user_data[processing_key] = token
+            # Show the processing status in the tg alert
             await query.answer(
                 translate(language, "ai_working")
             )
+            # Show the processing status in the message itself
+            if query.message:
+                await query.edit_message_text(
+                    text=translate(language, "ai_working"),
+                )
 
             # Ask AI for JSON type (dict here) result
             try:
@@ -647,6 +655,31 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                         ),
                     )
 
+            # API high demand code error message
+            except ServerError as exc:
+                logger.exception(
+                    "Gemini server error for user %s",
+                    user_id,
+                )
+
+                status_code = (
+                    getattr(exc, "code", None)
+                    or getattr(exc, "status_code", None)
+                )
+
+                if status_code == 503:
+                    error_message = translate(language, "ai_high_demand")
+
+                    if query.message:
+                        await query.edit_message_text(
+                            text=error_message,
+                            reply_markup=screenshot_ai_keyboard(token, language),
+                        )
+
+                else:
+                    raise
+
+            # Other AI errors
             except Exception:
                 logger.exception(
                     "Gemini transaction extraction failed for user %s",
@@ -1444,7 +1477,8 @@ async def handle_screenshot(update: Update, context: ContextTypes.DEFAULT_TYPE) 
 
         if not text or not text.strip():
             await message.reply_text(
-                translate(language, 'empty_text_warning')
+                text=translate(language, 'empty_text_warning'),
+                reply_markup=main_menu_keyboard(language),
             )
             return
 

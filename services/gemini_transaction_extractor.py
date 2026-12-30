@@ -27,7 +27,12 @@ class GeminiTransactionExtractor:
             raise ValueError("AI model key cannot be empty.")
 
         self._model = model.strip()
-        self._client = genai.Client(api_key=api_key.strip())
+        self._client = genai.Client(
+            api_key=api_key.strip(),
+            http_options=types.HttpOptions(
+                timeout=45_000,     # 45s
+            ),
+        )
 
     # Return extracted fields
     def extract(self, ocr_text: str) -> dict[str, Any]:

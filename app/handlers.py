@@ -10,6 +10,7 @@ from html import escape
 from io import BytesIO
 from uuid import UUID, uuid4
 
+import httpx
 from google.genai.errors import ServerError
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram.error import BadRequest
@@ -678,6 +679,17 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
                 else:
                     raise
+
+            # Timeout AI response error
+            except httpx.TimeoutException:
+                logger.warning(
+                    "Gemini request timed out for user %s",
+                    user_id,
+                )
+
+                error_message = translate(language, "ai_timeout")
+
+                await query.edit_message_text(error_message)
 
             # Other AI errors
             except Exception:

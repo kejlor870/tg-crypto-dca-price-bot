@@ -1214,7 +1214,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 ],
             ])
 
-            if query.message:
+            if query.message and isinstance(query.message, Message):
                 await query.message.reply_document(
                     document=BytesIO(csv_data),
                     filename=filename,
@@ -1405,6 +1405,8 @@ async def _handle_transaction_command(update: Update, context: ContextTypes.DEFA
             transaction = service.add_buy(user_id, symbol, quantity, price)
         elif operation == "SELL":
             transaction = service.add_sell(user_id, symbol, quantity, price)
+        else:
+            raise ValueError(f"Unsupported operation: {operation}")
 
     except (ValueError, TypeError) as exc:
         await update.message.reply_text(

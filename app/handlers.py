@@ -558,45 +558,78 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                 )
                 return
 
+            # Ignore repeated clicks for an already processed token
+            done_key = "gemini_done_token"
+            if context.user_data.get(done_key) == token:
+                await query.answer()
+                return
+
             # Prevent repeated clicks while this request is running
             processing_key = "gemini_processing_token"
 
             # Show tg alert that AI is working when repeated clicks
-            if context.user_data.get(processing_key) == token:
+            if context.user_data.get(processing_key) is not None:
                 await query.answer(
                     translate(language, "ai_working"),
                     show_alert=True,
                 )
                 return
 
-            # Rate limiting request per user
-            await ai_limiter.cleanup()  # Clean up expired records
-            limit_result = await ai_limiter.acquire(user_id)
+            # Lock processing key on actual tx token
+            context.user_data[processing_key] = token
 
+            # Rate limiting request per user
+            try:
+                await ai_limiter.cleanup()  # Clean up expired records
+                limit_result = await ai_limiter.acquire(user_id)
+
+            except Exception:
+                # Release the lock if the rate limiter fail
+                if context.user_data.get(processing_key) == token:
+                    context.user_data.pop(processing_key, None)
+
+                logger.exception(
+                    "Gemini rate limiter failed for user %s",
+                    user_id,
+                )
+
+                await query.answer(
+                    translate(language, "ai_server_error"),
+                    show_alert=True,
+                )
+                return
+
+            # The rate limiter rejected the request
             if not limit_result.allowed:
+                # Release the lock because AI request will not be made
+                if context.user_data.get(processing_key) == token:
+                    context.user_data.pop(processing_key, None)
+
                 await query.answer(
                     translate(language, "ai_rate_limit", retry_after=limit_result.retry_after_seconds),
                     show_alert=True,
                 )
                 return
 
-            context.user_data[processing_key] = token
-            # Show the processing status in the tg alert
-            await query.answer(
-                translate(language, "ai_working")
-            )
-            # Show the processing status in the message itself
-            if query.message:
-                await query.edit_message_text(
-                    text=translate(language, "ai_working"),
-                )
-
-            # Ask AI for JSON type (dict here) result
             try:
+                # Show the processing status in the tg alert
+                await query.answer(
+                    translate(language, "ai_working")
+                )
+                # Show the processing status in the message itself
+                if query.message:
+                    await query.edit_message_text(
+                        text=translate(language, "ai_working"),
+                    )
+
+                # -- Ask AI for JSON type (dict here) result --
                 ai_result = await asyncio.to_thread(
                     ai_extractor.extract,
                     ocr_text,
                 )
+
+                # Mark token as done after AI response
+                context.user_data[done_key] = token
 
                 ai_type = ai_result["transaction_type"]
                 ai_symbol = ai_result["symbol"]
@@ -804,12 +837,11 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
                     user_id,
                 )
 
-                error_message = translate(language, "ai_timeout")
-
-                await query.edit_message_text(
-                    text=error_message,
-                    reply_markup=screenshot_ai_keyboard(token, language),
-                )
+                if query.message:
+                    await query.edit_message_text(
+                        text=translate(language, "ai_timeout"),
+                        reply_markup=screenshot_ai_keyboard(token, language),
+                    )
 
             # Other AI errors
             except Exception:

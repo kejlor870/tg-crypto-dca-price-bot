@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 
 import httpx
 from google.genai.errors import ServerError, ClientError
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message
 from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 
@@ -24,7 +24,6 @@ from app.keyboards import main_menu_keyboard, fill_command_keyboard, history_men
 from app.translations import translate
 from models.portfolio import Portfolio
 from models.transaction import Transaction
-from services.activity_chart_service import ActivityChartService
 from services.export_service import export_transactions_csv
 from services.logging_service import LoggingService
 
@@ -81,7 +80,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.message:
         await update.message.reply_text(text, parse_mode="HTML", reply_markup=markup)
 
-    elif update.callback_query and update.callback_query.message:
+    elif update.callback_query and isinstance(update.callback_query.message, Message):
         await update.callback_query.message.reply_text(text, parse_mode="HTML", reply_markup=markup)
 
 
@@ -368,12 +367,13 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             try:
                 backup_path = backup_service.create_backup()
 
-                with backup_path.open("rb") as backup_file:
-                    await query.message.reply_document(
-                        document=backup_file,
-                        filename=f"crypto_tg_bot_backup_{time.strftime('%Y%m%d_%H%M%S')}.db",
-                        caption=translate(language, 'db_backup_label'),
-                    )
+                if isinstance(query.message, Message):
+                    with backup_path.open("rb") as backup_file:
+                        await query.message.reply_document(
+                            document=backup_file,
+                            filename=f"crypto_tg_bot_backup_{time.strftime('%Y%m%d_%H%M%S')}.db",
+                            caption=translate(language, 'db_backup_label'),
+                        )
 
             except Exception:
                 logger.exception("Failed to create or send database backup")
@@ -486,7 +486,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         else:
             message = "Unknown admin option."
 
-        if query.message:
+        if query.message and isinstance(query.message, Message):
             if query.message.photo:
                 await query.message.delete()
 

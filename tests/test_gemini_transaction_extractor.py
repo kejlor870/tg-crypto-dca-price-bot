@@ -89,6 +89,108 @@ class TestGeminiTransactionExtractor(unittest.TestCase):
 
         self.mock_client.models.generate_content.assert_not_called()
 
+    def test_extract_none_type(self):
+        self._set_response({
+            "transaction_type": "NONE",
+            "symbol": "",
+            "quantity": "",
+            "unit_price": "",
+        })
+
+        result = self.extractor.extract("Unrelated screenshot text")
+
+        self.assertEqual(result["transaction_type"], "NONE")
+        self.assertEqual(result["symbol"], "")
+        self.assertIsNone(result["quantity"])
+        self.assertIsNone(result["unit_price"])
+        self.assertIsNone(result["total_cost"])
+
+    def test_invalid_transaction_type_is_rejected(self):
+        self._set_response({
+            "transaction_type": "TRANSFER",
+            "symbol": "BTC",
+            "quantity": "1",
+            "unit_price": "100",
+        })
+
+        with self.assertRaises(ValueError):
+            self.extractor.extract("BTC transaction")
+
+    def test_missing_required_field_is_rejected(self):
+        self._set_response({
+            "transaction_type": "BUY",
+            "symbol": "BTC",
+            "quantity": "1",
+        })
+
+        with self.assertRaises(ValueError):
+            self.extractor.extract("BTC transaction")
+
+    def test_non_string_symbol_is_rejected(self):
+        self._set_response({
+            "transaction_type": "BUY",
+            "symbol": None,
+            "quantity": "1",
+            "unit_price": "100",
+        })
+
+        with self.assertRaises(ValueError):
+            self.extractor.extract("BTC transaction")
+
+    def test_zero_quantity_is_rejected(self):
+        self._set_response({
+            "transaction_type": "BUY",
+            "symbol": "BTC",
+            "quantity": "0",
+            "unit_price": "100",
+        })
+
+        with self.assertRaises(ValueError):
+            self.extractor.extract("BTC transaction")
+
+    def test_negative_unit_price_is_rejected(self):
+        self._set_response({
+            "transaction_type": "BUY",
+            "symbol": "BTC",
+            "quantity": "1",
+            "unit_price": "-100",
+        })
+
+        with self.assertRaises(ValueError):
+            self.extractor.extract("BTC transaction")
+
+    def test_infinite_decimal_is_rejected(self):
+        self._set_response({
+            "transaction_type": "BUY",
+            "symbol": "BTC",
+            "quantity": "Infinity",
+            "unit_price": "100",
+        })
+
+        with self.assertRaises(ValueError):
+            self.extractor.extract("BTC transaction")
+
+    def test_empty_ai_response_is_rejected(self):
+        response = MagicMock()
+        response.text = ""
+        self.mock_client.models.generate_content.return_value = response
+
+        with self.assertRaises(ValueError):
+            self.extractor.extract("BTC transaction")
+
+    def test_json_array_is_rejected(self):
+        response = MagicMock()
+        response.text = json.dumps([
+            "BUY",
+            "BTC",
+            "1",
+            "100",
+        ])
+        self.mock_client.models.generate_content.return_value = response
+
+        with self.assertRaises(ValueError):
+            self.extractor.extract("BTC transaction")
+
 
 if __name__ == "__main__":
     unittest.main()

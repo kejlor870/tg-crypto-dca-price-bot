@@ -421,4 +421,3 @@ def screenshot_ai_confirmation_keyboard(token: str, language: str = "en") -> Inl
             ),
         ],
     ])
-
